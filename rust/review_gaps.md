@@ -65,6 +65,9 @@ Index: [`README.rst`](README.rst).
 * Clippy clean ≠ Power of 10 complete (e.g. recursion, heap via approved allocator crates still need review)  
 * Exhaustive `match` ≠ valid operational FDIR  
 * Stable `cargo fmt` ≠ unstable import-granularity settings applied  
+* **Cobra does not analyze Rust** — `tools/nasa_check.py` uses the peer `rust_p10` engine; that is intent checking, not Holzmann’s Cobra C libraries  
+
+Pack-wide tooling state: [`../docs/current_system_state.md`](../docs/current_system_state.md).
 
 ---
 

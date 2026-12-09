@@ -1,8 +1,17 @@
 Training Data
 =============
 
-Labeled C examples for training and evaluating NASA coding-standard compliance
-models. Repository index: `../README.rst <../README.rst>`_.
+Labeled **C** examples for training and evaluating NASA coding-standard
+compliance models. Repository index: `../README.rst <../README.rst>`_.
+
+Current state
+-------------
+
+* Dataset is **C-only** today (Power of 10 / style labels aligned with ``C/``).
+* Mechanical gates for Rust and Assembly use peer checkers under
+  ``tools/nasa_check.py``; they are **not** yet represented as labeled JSON here.
+* Prefer Cobra / ``nasa_check`` for assurance; use these labels for ML experiments.
+* Detail: `../docs/current_system_state.md <../docs/current_system_state.md>`_.
 
 Dataset metadata
 ----------------
@@ -32,12 +41,15 @@ Notes
 -----
 
 * Labels align with rules under `../C/README.rst <../C/README.rst>`_.
+* Checker fixtures (not ML labels) for all three languages live under
+  `../tools/fixtures/ <../tools/README.rst>`_.
 * Rust-labeled samples are not yet present; see
   `../rust/review_gaps.md <../rust/review_gaps.md>`_.
+* Asm-labeled samples are not yet present.
 
 Related sections
 ----------------
 
 * `ML models <../ml_models/README.rst>`_
-* `Tools (data generation) <../tools/README.rst>`_
+* `Tools (nasa_check / data generation) <../tools/README.rst>`_
 * `NASA C rules <../C/README.rst>`_

@@ -15,6 +15,8 @@ guides under ``C/``).
 * C rules index: `C/README.rst <../C/README.rst>`_
 * Assembly index: `asm/README.rst <../asm/README.rst>`_
 * Docs index: `docs/README.rst <../docs/README.rst>`_
+* Mechanical check: `tools/nasa_check.py <../tools/nasa_check.py>`_ (Rust peer
+  P10 engine; Cobra covers C only)
 
 Why a separate peer tree
 ------------------------
@@ -84,6 +86,14 @@ How to use
 4. **Gate releases** with
    `compliance_checklist.md <compliance_checklist.md>`_ and CI
    (rustfmt, Clippy, cargo deny).
+5. **Mechanical P10 intent check** —
+
+   .. code-block:: bash
+
+      tools/nasa_check.py path/to/flight.rs
+
+   Peer engine (not Cobra): `../tools/checkers/rust_p10.py`. Combine with
+   Clippy/`panic=abort` gates in `toolchain.md <toolchain.md>`_.
 
 Non-goals
 ---------
@@ -93,20 +103,24 @@ Non-goals
   flight code
 * Replacing environmental hardening (radiation, watchdog, FDIR) with language
   features
+* Claiming Cobra natively analyzes Rust (it does not; peer checker is used)
 
 Relationship to ``C/``
 --------------------------
 
 ``C/`` remains the NASA **C** compliance corpus and primary ML training
 source for C. ``rust/`` is the **Rust** corpus at the same repository level:
-same safety mission, no nesting under C rules.
+same safety mission, no nesting under C rules. C uses Cobra; Rust uses the
+peer engine under ``tools/nasa_check.py``.
 
 Related repository sections
 ---------------------------
 
 * `NASA C rules <../C/README.rst>`_
 * `NASA-aligned Assembly <../asm/README.rst>`_
-* `Documentation <../docs/README.rst>`_
+* `Documentation <../docs/README.rst>`_ ·
+  `Current system state <../docs/current_system_state.md>`_
 * `Training data <../training_data/README.rst>`_
 * `Tools <../tools/README.rst>`_
+* `Third-party Cobra (C only) <../third_party/README.rst>`_
 * `ML models <../ml_models/README.rst>`_

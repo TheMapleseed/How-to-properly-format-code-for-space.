@@ -66,6 +66,7 @@ Mark each item only when evidence exists (code, CI log, review record).
 - [ ] `cargo build --profile flight` (target triple documented)
 - [ ] `cargo clippy … -D warnings` on flight crates
 - [ ] `cargo deny` reviewed; **unsafe inventory** audited (geiger heuristic optional)
+- [ ] `tools/nasa_check.py` run on flight `.rs` (Rust peer P10 engine — not Cobra)
 - [ ] Tool qualification status stated (qualified / not claimed)
 
 ## H. Testing ([`testing.md`](testing.md))

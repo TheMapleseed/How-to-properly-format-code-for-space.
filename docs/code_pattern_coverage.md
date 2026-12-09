@@ -1,17 +1,19 @@
-# NASA C Code Compliance ML System - Code Pattern Coverage
+# NASA C Code Compliance — Code Pattern Coverage (Training Data)
 
 ## Overview
 
-This document provides a comprehensive overview of all C code patterns covered in the training dataset for NASA, MISRA C, and JPL coding standards. This coverage ensures that machine learning models trained on this dataset will be able to detect violations across all major safety-critical coding standards.
+This document catalogs **C** patterns represented in `training_data/` for ML experiments (NASA Power of 10, style, MISRA/JPL-oriented labels).
+
+**Important:** Pattern lists here describe the *dataset and documentation corpus*, not a guarantee that ML models detect all violations in the field. For mechanical gates use Cobra / `tools/nasa_check.py`. For pack-wide status see [`current_system_state.md`](current_system_state.md).
 
 ## Training Dataset Summary
 
-- **Total Examples**: 8 comprehensive code samples
-- **Compliant Examples**: 4 (demonstrating proper patterns)
-- **Non-Compliant Examples**: 4 (demonstrating violations)
-- **Standards Covered**: NASA Power of 10, NASA Style Guide, MISRA C:2012, JPL Standards
-- **Complexity Levels**: Beginner, Intermediate, Advanced, Expert
-- **Pattern Types**: 50+ distinct violation patterns
+- **Total Examples**: 11 JSON samples (C only)
+- **Compliant Examples**: 7
+- **Non-Compliant Examples**: 4
+- **Standards referenced**: NASA Power of 10, NASA Style Guide, MISRA C–aligned notes, JPL standards
+- **Complexity Levels**: Beginner → advanced / architecture-specific
+- **Not included**: Labeled Rust or Assembly JSON (use `tools/fixtures/` + peer checkers instead)
 
 ## NASA Power of 10 Rules Coverage
 

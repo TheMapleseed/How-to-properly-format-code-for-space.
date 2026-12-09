@@ -67,6 +67,24 @@ Crosswalk to Rust and Assembly
 * Assembly (boot/ISR/leaves): `../asm/README.rst <../asm/README.rst>`_ ·
   `../asm/c_to_asm_mapping.md <../asm/c_to_asm_mapping.md>`_
 
+Mechanical checking for C
+-------------------------
+
+Authoritative engine: **Cobra** (NASA/JPL-origin) with ``p10`` / ``jpl`` rule
+libraries, vendored at `../third_party/cobra <../third_party/README.rst>`_.
+
+.. code-block:: bash
+
+   tools/setup_cobra.sh
+   tools/nasa_check.py path/to/file.c
+   tools/cobra_check.py --ruleset p10 path/to/file.c
+
+Local heuristics (``tools/compliance_checker.py``) support ML labeling and are
+**secondary** to Cobra. Unified multi-language CLI also covers Rust/Asm peers:
+`../tools/README.rst <../tools/README.rst>`_.
+
+Current pack state: `../docs/current_system_state.md <../docs/current_system_state.md>`_.
+
 Related repository sections
 ---------------------------
 
@@ -75,4 +93,5 @@ Related repository sections
 * `Documentation (docs/) <../docs/README.rst>`_
 * `Training data <../training_data/README.rst>`_
 * `Tools <../tools/README.rst>`_
+* `Third-party Cobra <../third_party/README.rst>`_
 * `ML models <../ml_models/README.rst>`_

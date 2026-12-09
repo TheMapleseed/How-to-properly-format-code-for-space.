@@ -1,8 +1,10 @@
-# NASA C Code Compliance ML System - Performance Benchmarks
+# NASA C Code Compliance — Performance Benchmarks
 
 ## Overview
 
-This document provides comprehensive performance benchmarks and validation examples to demonstrate the effectiveness of the NASA C Code Compliance ML training system. These benchmarks give users confidence that their trained models will perform reliably in production environments.
+Historical / illustrative benchmark tables for the **ML experiment path** (training times, accuracy on synthetic or expanded sets). Treat numbers below as **reference sketches**, not guaranteed production SLAs for your dataset or hardware.
+
+**Authoritative flight gates** are mechanical: Cobra (C) and peer engines (Rust/Asm) via `tools/nasa_check.py`. See [`current_system_state.md`](current_system_state.md) and [`deployment_guide.md`](deployment_guide.md).
 
 ## System Performance Metrics
 

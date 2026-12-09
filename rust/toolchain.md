@@ -6,6 +6,14 @@ Peer to [`../C/compiler_specific_guidelines.md`](../C/compiler_specific_guidelin
 
 Index: [`README.rst`](README.rst).
 
+**Repository mechanical check (P10 intent):** in addition to Clippy/fmt, run:
+
+```bash
+tools/nasa_check.py path/to/flight.rs
+```
+
+That uses the **Rust peer engine** (`tools/checkers/rust_p10.py`), not Cobra. Cobra remains the C analyzer. See [`../docs/current_system_state.md`](../docs/current_system_state.md).
+
 ---
 
 ## 1. Toolchain pinning (mandatory)

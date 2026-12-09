@@ -1,437 +1,187 @@
-# NASA C Code Compliance ML System - Deployment Guide
+# Deployment and Operations Guide
 
 ## Overview
 
-This guide provides step-by-step instructions for deploying and using the NASA C Code Compliance ML system. The system enables machine learning models to learn and enforce NASA's safety-critical coding standards for C programming.
+This guide covers deploying and operating the **NASA-aligned compliance pack**: the C / Rust / Asm standards trees, the unified checker (`tools/nasa_check.py`), Cobra (NASA/JPL-origin C analyzer), and the optional ML train/eval path.
 
-## System Architecture
+For a full “what is true now” narrative, see [`current_system_state.md`](current_system_state.md).
 
-The system consists of three main components:
+## System architecture
 
-1. **Training Infrastructure**: ML model training with both traditional and neural network approaches
-2. **Evaluation Engine**: Compliance assessment using trained models
-3. **Standalone Checker**: Rule-based compliance checking without ML models
+```
+                    ┌─────────────────────────┐
+                    │   tools/nasa_check.py   │
+                    │   (unified entry)       │
+                    └───────────┬─────────────┘
+              ┌─────────────────┼─────────────────┐
+              ▼                 ▼                 ▼
+        Cobra (C)         rust_p10 peer      asm_p10 peer
+     third_party/cobra    checkers/rust_p10  checkers/asm_p10
+              │
+              ▼
+     optional heuristics / static analysis / ML evaluate
+```
+
+| Component | Purpose |
+|-----------|---------|
+| `C/`, `rust/`, `asm/` | Peer standards (human + checklist) |
+| `tools/nasa_check.py` | Mechanical multi-language checks |
+| `third_party/cobra` | Authoritative C P10/JPL engine |
+| `tools/compliance_checker.py` | Local C heuristics (ML convenience) |
+| `ml_models/` | Optional models; checker-first evaluation |
+| `training_data/` | Labeled **C** examples |
 
 ## Prerequisites
 
-### System Requirements
-
-- **Operating System**: Linux, macOS, or Windows
-- **Python**: 3.8 or higher
-- **Memory**: Minimum 8GB RAM (16GB+ recommended for training)
-- **Storage**: 2GB+ free space for models and data
-- **GPU**: Optional but recommended for neural network training
-
-### Software Dependencies
-
-- Python 3.8+
-- pip or conda package manager
-- Git (for cloning the repository)
+- **OS:** macOS or Linux (Cobra build scripts cover Darwin/Linux)
+- **Python:** 3.10+ recommended (3.8+ may work for tools-only)
+- **Build tools (for Cobra):** `cc`/`clang`/`gcc`, `make`, `yacc`/`bison`
+- **Git:** submodule support for `third_party/cobra`
+- **Optional ML:** see `ml_models/requirements.txt` (PyTorch, transformers, …)
+- **Optional static analysis:** cppcheck, clang-tidy, splint, flawfinder on `PATH`
 
 ## Installation
 
-### Step 1: Clone the Repository
+### 1. Clone and submodules
 
 ```bash
 git clone <repository-url>
 cd nasaC
+git submodule update --init --recursive third_party/cobra
 ```
 
-### Step 2: Create Virtual Environment
+### 2. Build Cobra (required for authoritative C checks)
 
 ```bash
-# Using venv (recommended)
-python -m venv nasa_env
-source nasa_env/bin/activate  # On Windows: nasa_env\Scripts\activate
-
-# Or using conda
-conda create -n nasa_env python=3.9
-conda activate nasa_env
+tools/setup_cobra.sh
+# installs binaries under third_party/cobra_bin/
 ```
 
-### Step 3: Install Dependencies
+Verify:
 
 ```bash
-# Install ML training dependencies
-cd ml_models
-pip install -r requirements.txt
-
-# Install additional tools
-cd ../tools
-pip install -r requirements.txt
+tools/cobra_check.py --ruleset p10 tools/fixtures/bad_flight.c
+tools/nasa_check.py tools/fixtures/bad_flight.c tools/fixtures/bad_flight.rs tools/fixtures/bad_leaf.S
 ```
 
-### Step 4: Verify Installation
+### 3. Python environments
+
+**Tools only (recommended for CI gates):**
 
 ```bash
-# Test basic functionality
-python -c "import torch; import transformers; print('Installation successful')"
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r tools/requirements.txt
+python3 tools/test_compliance_system.py
 ```
 
-## Configuration
-
-### Training Configuration
-
-The training system uses `ml_models/training_config.json` for configuration:
-
-```json
-{
-  "model_config": {
-    "model_name": "microsoft/codebert-base",
-    "max_length": 512,
-    "num_classes": 5
-  },
-  "training_params": {
-    "learning_rate": 2e-5,
-    "batch_size": 16,
-    "epochs": 10
-  }
-}
-```
-
-**Key Configuration Options:**
-
-- **model_name**: Pre-trained model to use (recommended: microsoft/codebert-base)
-- **batch_size**: Adjust based on available memory
-- **epochs**: Training iterations (increase for better accuracy)
-- **learning_rate**: Learning rate for optimization
-
-### Data Configuration
-
-Ensure your training data follows the structure:
-
-```
-training_data/
-├── compliant_examples/
-│   ├── example_001.json
-│   └── example_002.json
-├── non_compliant_examples/
-│   ├── example_001.json
-│   └── example_002.json
-└── dataset_metadata.json
-```
-
-## Usage
-
-### 1. Training ML Models
-
-#### Basic Training
+**ML path (optional):**
 
 ```bash
-cd ml_models
-
-# Train both traditional ML and neural network models
-python train_compliance_model.py --data-dir ../training_data --model-type both
-
-# Train only traditional ML model (faster)
-python train_compliance_model.py --model-type traditional
-
-# Train only neural network model
-python train_compliance_model.py --model-type neural
+pip install -r ml_models/requirements.txt
+python3 -c "import torch; print('ok')"
 ```
 
-#### Advanced Training Options
+## Day-to-day usage
+
+### Multi-language compliance (primary)
 
 ```bash
-# Custom output directory
-python train_compliance_model.py --output-dir ./custom_models
+# Single files
+tools/nasa_check.py flight.c leaf.S core.rs
 
-# Custom configuration file
-python train_compliance_model.py --config-file ./custom_config.json
+# Tree
+tools/nasa_check.py -r src/
 
-# Train with specific data directory
-python train_compliance_model.py --data-dir /path/to/custom/data
+# Cobra + JPL for C; JSON for CI parsers
+tools/nasa_check.py --also-jpl --json src/main.c
+
+# Exit 1 on any finding including minor
+tools/nasa_check.py --strict path/to/file.rs
 ```
 
-#### Training Output
+Language is detected by extension (`.c`/`.h` → Cobra; `.rs` → Rust peer; `.S`/`.s`/`.asm` → Asm peer). Override with `--lang`.
 
-Training creates:
-- `trained_models/random_forest_model.joblib` (traditional ML)
-- `trained_models/neural_network_model.pt` (neural network)
-- Training logs and metrics
+### Cobra only
 
-### 2. Evaluating Code Compliance
+```bash
+tools/cobra_check.py --ruleset p10 path/to/file.c
+tools/cobra_check.py --ruleset jpl path/to/file.c
+```
 
-#### Using Trained Models
+Detail dumps may appear as `_P10_.txt` / `_JPL_.txt` in the working directory (gitignored).
+
+### Local C heuristics (secondary)
+
+```bash
+python3 tools/compliance_checker.py --code-file sample.c --json
+```
+
+Use for ML labeling and quick feedback. Do **not** treat as a replacement for Cobra in assurance arguments.
+
+### Static analysis aggregation
+
+```bash
+python3 tools/static_analysis_integration.py --file sample.c
+python3 tools/static_analysis_integration.py --file sample.c --json
+```
+
+Runs whichever of Cobra / cppcheck / clang-tidy / splint / flawfinder are available; missing tools yield empty results (no fabricated findings).
+
+### ML evaluate / train (optional)
 
 ```bash
 cd ml_models
-
-# Evaluate code file
-python evaluate_compliance.py --code-file ../sample.c
-
-# Evaluate code string
-python evaluate_compliance.py --code-string "int main() { return 0; }"
-
-# Save report to file
-python evaluate_compliance.py --code-file ../sample.c --output-file report.txt
+python3 evaluate_compliance.py --code-file ../tools/fixtures/bad_flight.c
+python3 train_compliance_model.py --data-dir ../training_data --model-type traditional
 ```
 
-#### Standalone Compliance Checking
+Evaluator uses the shared deterministic checker first. Joblib models require an explicit trusted-model flag; torch loads prefer `weights_only=True`.
 
-```bash
-cd tools
+## CI recommendations
 
-# Check compliance without ML models
-python compliance_checker.py --code-file ../sample.c
+1. `git submodule update --init --recursive`
+2. `tools/setup_cobra.sh` (cache `third_party/cobra_bin` if useful)
+3. `python3 tools/test_compliance_system.py`
+4. `tools/nasa_check.py -r <flight_sources> --strict` (or fail on `not ok`)
+5. Optional: language CI (`cargo clippy`, `cargo fmt --check`) per `rust/toolchain.md`
+6. Optional: assembler warning-as-error + listings per `asm/toolchain.md`
 
-# Generate JSON output
-python compliance_checker.py --code-file ../sample.c --json
+## Configuration notes
 
-# Save report
-python compliance_checker.py --code-file ../sample.c --output-file compliance.txt
-```
+- Cobra rules: `C_BASE` → `third_party/cobra/rules` (set by wrappers)
+- Training config: `ml_models/training_config.json`
+- Do not commit `third_party/cobra_bin/`, `*.pt`, `*.joblib`, or `_P10_.txt` / `_JPL_.txt`
 
-### 3. Batch Processing
+## Production / API serving
 
-#### Process Multiple Files
+If you expose evaluation over HTTP, keep **Cobra/peer findings** as the compliance signal and treat ML scores as advisory. Prefer invoking `tools/nasa_check.py` (or `tools.nasa_check.check_path`) for multi-language inputs; use `evaluate_compliance.py` only for C + optional models.
 
-```bash
-#!/bin/bash
-# batch_check.sh
-
-for file in *.c; do
-    echo "Processing $file..."
-    python ../tools/compliance_checker.py --code-file "$file" --output-file "${file%.c}_report.txt"
-done
-```
-
-#### Generate Training Data
-
-```bash
-#!/bin/bash
-# generate_training_data.sh
-
-# Process existing C code files to create training examples
-for file in *.c; do
-    python ../tools/compliance_checker.py --code-file "$file" --json > "${file%.c}_analysis.json"
-done
-```
-
-## Training Data Management
-
-### Creating Training Examples
-
-#### Manual Creation
-
-Create JSON files with the following structure:
-
-```json
-{
-  "code_sample": "#include <stdint.h>\n\nint main() {\n    return 0;\n}",
-  "compliance_score": 100,
-  "compliance_level": "fully_compliant",
-  "violations": [],
-  "annotations": {
-    "function_count": 1,
-    "line_count": 4,
-    "complexity_score": 1,
-    "nesting_depth": 1,
-    "variable_count": 0,
-    "pointer_count": 0,
-    "loop_count": 0,
-    "conditional_count": 0
-  },
-  "tags": ["basic", "main_function"],
-  "difficulty": "beginner"
-}
-```
-
-#### Automated Generation
-
-Use the compliance checker to analyze existing code:
-
-```bash
-# Analyze existing C files
-python tools/compliance_checker.py --code-file existing_code.c --json > training_example.json
-```
-
-### Data Augmentation
-
-The training system supports data augmentation:
-
-```json
-{
-  "augmentation": {
-    "enabled": true,
-    "techniques": [
-      "variable_renaming",
-      "comment_variations",
-      "whitespace_variations",
-      "syntax_variations"
-    ],
-    "augmentation_factor": 2.0
-  }
-}
-```
-
-## Monitoring and Maintenance
-
-### Training Monitoring
-
-#### Logs and Metrics
-
-Training generates detailed logs:
-- Training progress per epoch
-- Validation accuracy
-- Loss curves
-- Feature importance (for traditional ML)
-
-#### TensorBoard Integration
-
-```bash
-# Start TensorBoard for training visualization
-tensorboard --logdir ./logs
-
-# Access at http://localhost:6006
-```
-
-### Model Performance
-
-#### Evaluation Metrics
-
-- **Accuracy**: Overall classification accuracy
-- **Precision/Recall**: Per-class performance
-- **F1 Score**: Balanced performance measure
-- **MAE**: Mean absolute error for regression
-
-#### Performance Tuning
-
-```bash
-# Adjust batch size for memory constraints
-python train_compliance_model.py --config-file ./high_memory_config.json
-
-# Increase epochs for better accuracy
-python train_compliance_model.py --config-file ./high_accuracy_config.json
-```
-
-## Production Deployment
-
-### Model Serving
-
-#### REST API
-
-Create a simple Flask API:
+Example shape (illustrative):
 
 ```python
-from flask import Flask, request, jsonify
-from ml_models.evaluate_compliance import ComplianceEvaluator
+from pathlib import Path
+from tools.nasa_check import check_path
 
-app = Flask(__name__)
-evaluator = ComplianceEvaluator('./trained_models')
-
-@app.route('/evaluate', methods=['POST'])
-def evaluate_code():
-    code = request.json['code']
-    result = evaluator.predict_compliance(code)
-    return jsonify(result)
-
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
-```
-
-#### Docker Deployment
-
-```dockerfile
-FROM python:3.9-slim
-
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-
-COPY . .
-EXPOSE 5000
-
-CMD ["python", "app.py"]
-```
-
-### CI/CD Integration
-
-#### GitHub Actions
-
-```yaml
-name: NASA Compliance Check
-on: [push, pull_request]
-
-jobs:
-  compliance-check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: Set up Python
-        uses: actions/setup-python@v2
-        with:
-          python-version: 3.9
-      - name: Install dependencies
-        run: |
-          pip install -r ml_models/requirements.txt
-      - name: Check compliance
-        run: |
-          python tools/compliance_checker.py --code-file src/*.c --json > compliance_report.json
+report = check_path(Path("flight.c"))
+assert report.ok  # or serialize report.to_dict()
 ```
 
 ## Troubleshooting
 
-### Common Issues
+| Symptom | Action |
+|---------|--------|
+| `Cobra binary not found` | Run `tools/setup_cobra.sh` |
+| `scope_check: command not found` | Setup script builds it into `cobra_bin`; ensure PATH via wrapper |
+| macOS build fails on `-Wformat-truncation` | Use `setup_cobra.sh` (sets Apple-safe `CFLAGS`) |
+| Rust/Asm “not checked by Cobra” | Expected — use `nasa_check.py` peer engines |
+| ML joblib skipped | Pass trusted-model opt-in only for artifacts you built |
+| False “100% NASA certified” claims | See honesty gates in `current_system_state.md` |
 
-#### Training Failures
+## Related documents
 
-1. **Out of Memory**: Reduce batch size
-2. **Model Loading Errors**: Check model file paths
-3. **Data Format Issues**: Validate JSON structure
-
-#### Performance Issues
-
-1. **Slow Training**: Use GPU if available
-2. **Poor Accuracy**: Increase training data or epochs
-3. **Overfitting**: Add regularization or early stopping
-
-### Debug Mode
-
-Enable detailed logging:
-
-```bash
-export PYTHONPATH=.
-python -u ml_models/train_compliance_model.py --data-dir ../training_data 2>&1 | tee training.log
-```
-
-### Support Resources
-
-- Check the API reference documentation
-- Review training data format
-- Verify all dependencies are installed
-- Check system resource usage
-
-## Security Considerations
-
-### Model Security
-
-- Validate input code to prevent injection attacks
-- Sanitize training data
-- Use secure model storage
-
-### Access Control
-
-- Implement authentication for API endpoints
-- Restrict model access to authorized users
-- Log all compliance checks
-
-## Scaling Considerations
-
-### Horizontal Scaling
-
-- Use multiple model instances
-- Implement load balancing
-- Use distributed training for large datasets
-
-### Performance Optimization
-
-- Model quantization for faster inference
-- Batch processing for multiple files
-- Caching for repeated code analysis
-
-## Conclusion
-
-The NASA C Code Compliance ML system provides a comprehensive solution for training machine learning models to enforce NASA coding standards. By following this deployment guide, you can successfully set up and operate the system for both development and production use.
-
-For additional support and advanced usage scenarios, refer to the API reference documentation and the project's issue tracker.
+- [`current_system_state.md`](current_system_state.md)
+- [`api_reference.md`](api_reference.md)
+- [`../tools/README.rst`](../tools/README.rst)
+- [`../third_party/README.rst`](../third_party/README.rst)
+- [`../README.rst`](../README.rst)

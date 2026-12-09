@@ -1,0 +1,34 @@
+# Local Cobra build products (sources live in submodule third_party/cobra)
+third_party/cobra_bin/
+third_party/cobra/src/cobra
+third_party/cobra/src/*.o
+third_party/cobra/src/*.ar
+third_party/cobra/src/c.ar
+third_party/cobra/src/cobra_eval.c
+third_party/cobra/src/cobra_prog.c
+third_party/cobra/src/y.tab.h
+third_party/cobra/src_app/scope_check
+third_party/cobra/src_app/*.o
+third_party/cobra/src_app/c.ar
+third_party/cobra/src_app/cwe
+third_party/cobra/src_app/find_taint
+third_party/cobra/src_app/json_convert
+third_party/cobra/src_app/duplicates
+
+# Cobra run artifacts
+_P10_.txt
+_JPL_.txt
+P10_*.txt
+JPL_*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ML artifacts / local models
+ml_models/*.pt
+ml_models/*.joblib
+*.pt
+*.joblib

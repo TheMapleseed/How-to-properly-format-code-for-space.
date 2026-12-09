@@ -14,6 +14,8 @@ reviewable style).
 * Parent index: `repository README <../README.rst>`_
 * C rules index: `C/README.rst <../C/README.rst>`_
 * Rust index: `rust/README.rst <../rust/README.rst>`_
+* Mechanical check: `tools/nasa_check.py <../tools/nasa_check.py>`_ (Asm peer
+  P10 engine; Cobra covers C only)
 
 Why assembly needs its own peer tree
 ------------------------------------
@@ -57,7 +59,16 @@ How to use
 3. Cross-check with `c_to_asm_mapping.md <c_to_asm_mapping.md>`_ when porting
    from C patterns or reviewing mixed modules.
 4. Gate releases with
-   `compliance_checklist.md <compliance_checklist.md>`_.
+   `compliance_checklist.md <compliance_checklist.md>`_ and
+   `toolchain.md <toolchain.md>`_ (listings, maps, warnings-as-errors).
+5. **Mechanical P10 intent check** —
+
+   .. code-block:: bash
+
+      tools/nasa_check.py path/to/leaf.S
+
+   Peer engine (not Cobra): `../tools/checkers/asm_p10.py`. ISA dialects vary;
+   confirm findings on listings.
 
 Non-goals
 ---------
@@ -67,11 +78,15 @@ Non-goals
 * One universal syntax — principles are ISA-agnostic; examples note ARM /
   RISC-V / PowerPC / x86 differences where needed
 * Self-modifying code, unbounded spin loops, or undocumented privileged ops
+* Claiming Cobra natively analyzes assembly P10 (it does not; peer checker is used)
 
 Related repository sections
 ---------------------------
 
 * `NASA C rules <../C/README.rst>`_
 * `NASA-aligned Rust <../rust/README.rst>`_
-* `Documentation <../docs/README.rst>`_
+* `Documentation <../docs/README.rst>`_ ·
+  `Current system state <../docs/current_system_state.md>`_
 * `Training data <../training_data/README.rst>`_
+* `Tools <../tools/README.rst>`_
+* `Third-party Cobra (C only) <../third_party/README.rst>`_

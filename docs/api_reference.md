@@ -1,444 +1,225 @@
-# NASA C Code Compliance API Reference
+# API and CLI Reference
 
 ## Overview
 
-This document provides the API reference for the NASA C Code Compliance ML training and evaluation system. The system consists of several components that work together to train machine learning models and evaluate C code for compliance with NASA standards.
+This reference describes the **current** mechanical and ML interfaces. The primary compliance API for day-to-day use is the unified runner; Cobra is the authoritative C engine; Rust/Asm use peer engines. See [`current_system_state.md`](current_system_state.md).
 
-## Core Components
+---
 
-### 1. Compliance Trainer (`ml_models/train_compliance_model.py`)
+## 1. Unified runner — `tools/nasa_check.py`
 
-The main training script that trains both traditional ML and neural network models for NASA C code compliance.
-
-#### Usage
+### CLI
 
 ```bash
-python train_compliance_model.py [OPTIONS]
+tools/nasa_check.py [OPTIONS] PATH [PATH ...]
 ```
 
-#### Options
+| Option | Meaning |
+|--------|---------|
+| `--lang {c,rust,asm}` | Force language (else detect by extension) |
+| `--ruleset {p10,jpl,p10_old,basic}` | Cobra ruleset for **C** (default `p10`) |
+| `--also-jpl` | Also run Cobra `-f jpl` on C files |
+| `--also-heuristics` | Also attach local C heuristic findings |
+| `-r` / `--recursive` | Recurse directories for checkable files |
+| `--json` | Emit JSON list of reports |
+| `--strict` | Exit `1` on any finding (including minor) |
 
-- `--data-dir`: Directory containing training data (default: `../training_data`)
-- `--output-dir`: Directory to save trained models (default: `./trained_models`)
-- `--model-type`: Type of model to train (`both`, `traditional`, `neural`)
-- `--config-file`: Training configuration file (default: `./training_config.json`)
+Exit codes: `0` ok (no moderate+ unless `--strict`), `1` findings, `2` usage/path errors.
 
-#### Example
+### Python API
+
+```python
+from pathlib import Path
+from tools.nasa_check import check_path, check_many, detect_language
+
+report = check_path(Path("flight.c"))
+print(report.score(), report.ok, report.engine)
+print(report.to_dict())
+print(report.text())
+
+reports = check_many([Path("a.rs"), Path("b.S")])
+```
+
+`CheckReport` / `Finding` live in `tools/checkers/common.py`.
+
+---
+
+## 2. Cobra wrappers
+
+### `tools/setup_cobra.sh`
+
+Builds `cobra` + `scope_check`, copies to `third_party/cobra_bin/`.
+
+### `tools/cobra_check.py`
 
 ```bash
-# Train both traditional ML and neural network models
-python train_compliance_model.py --data-dir ../training_data --model-type both
-
-# Train only traditional ML model
-python train_compliance_model.py --model-type traditional --output-dir ./models
+tools/cobra_check.py --ruleset p10 file.c
+tools/cobra_check.py --ruleset jpl --json-summary file.c
 ```
 
-#### Configuration
+### `tools/checkers/c_cobra.py`
 
-The training configuration is defined in `training_config.json`:
+```python
+from pathlib import Path
+from tools.checkers.c_cobra import check_c_file
 
-```json
-{
-  "model_config": {
-    "model_name": "microsoft/codebert-base",
-    "max_length": 512,
-    "num_classes": 5
-  },
-  "training_params": {
-    "learning_rate": 2e-5,
-    "batch_size": 16,
-    "epochs": 10
-  }
-}
+report = check_c_file(Path("file.c"), ruleset="p10", also_jpl=True)
 ```
 
-### 2. Compliance Evaluator (`ml_models/evaluate_compliance.py`)
+Parses Cobra detail files (`_P10_.txt` / `_JPL_.txt`) into one finding per hit block.
 
-Evaluates C code for compliance using trained ML models.
+---
 
-#### Usage
+## 3. Peer engines
+
+### Rust — `tools/checkers/rust_p10.py`
+
+```python
+from pathlib import Path
+from tools.checkers.rust_p10 import check_rust_file, check_rust_source
+
+report = check_rust_file(Path("core.rs"))
+```
+
+Emphasizes recursion, unbounded loops, heap, panics, undocumented `unsafe`, large functions, risky indexing.
+
+### Assembly — `tools/checkers/asm_p10.py`
+
+```python
+from pathlib import Path
+from tools.checkers.asm_p10 import check_asm_file, check_asm_source
+
+report = check_asm_file(Path("boot.S"))
+```
+
+Emphasizes headers, tight polls, indirect branches, heap symbols, SMC smells.
+
+---
+
+## 4. Local C heuristics — `tools/compliance_checker.py`
+
+Secondary to Cobra. Useful for ML labeling and environments without Cobra built.
+
+### CLI
 
 ```bash
-python evaluate_compliance.py [OPTIONS]
+python3 tools/compliance_checker.py --code-file sample.c
+python3 tools/compliance_checker.py --code-string 'int main(void){return 0;}' --json
 ```
 
-#### Options
-
-- `--code-file`: Path to C code file
-- `--code-string`: C code as string
-- `--models-dir`: Directory containing trained models (default: `./trained_models`)
-- `--output-file`: Output file for report
-
-#### Example
-
-```bash
-# Evaluate code from file
-python evaluate_compliance.py --code-file sample.c --output-file report.txt
-
-# Evaluate code string
-python evaluate_compliance.py --code-string "int main() { return 0; }"
-```
-
-### 3. Compliance Checker (`tools/compliance_checker.py`)
-
-Standalone tool for checking C code compliance without requiring trained ML models.
-
-#### Usage
-
-```bash
-python compliance_checker.py [OPTIONS]
-```
-
-#### Options
-
-- `--code-file`: Path to C code file
-- `--code-string`: C code as string
-- `--output-file`: Output file for report
-- `--json`: Output results in JSON format
-
-#### Example
-
-```bash
-# Check compliance and generate report
-python compliance_checker.py --code-file sample.c --output-file compliance_report.txt
-
-# Check compliance and output JSON
-python compliance_checker.py --code-string "int main() { return 0; }" --json
-```
-
-## API Classes and Methods
-
-### ComplianceTrainer Class
-
-Main trainer class for NASA C compliance models.
-
-#### Constructor
-
-```python
-ComplianceTrainer(config: Dict[str, Any])
-```
-
-**Parameters:**
-- `config`: Training configuration dictionary
-
-#### Methods
-
-##### `load_training_data(data_dir: str) -> Tuple[List[Dict], List[Dict]]`
-
-Loads training data from directory.
-
-**Parameters:**
-- `data_dir`: Directory containing training data
-
-**Returns:**
-- Tuple of (compliant_data, non_compliant_data)
-
-##### `prepare_features(data: List[Dict]) -> pd.DataFrame`
-
-Extracts features from code samples for traditional ML.
-
-**Parameters:**
-- `data`: List of code sample dictionaries
-
-**Returns:**
-- DataFrame with extracted features
-
-##### `train_traditional_ml(X_train, y_train, X_test, y_test) -> RandomForestClassifier`
-
-Trains traditional ML model (Random Forest).
-
-**Parameters:**
-- `X_train`: Training features
-- `y_train`: Training labels
-- `X_test`: Test features
-- `y_test`: Test labels
-
-**Returns:**
-- Trained Random Forest classifier
-
-##### `train_neural_network(train_data, val_data)`
-
-Trains neural network model.
-
-**Parameters:**
-- `train_data`: Training data
-- `val_data`: Validation data
-
-##### `save_model(model, output_dir: str, model_type: str)`
-
-Saves trained model.
-
-**Parameters:**
-- `model`: Trained model
-- `output_dir`: Output directory
-- `model_type`: Type of model ('random_forest' or 'neural_network')
-
-### ComplianceEvaluator Class
-
-Evaluates C code for NASA compliance using trained models.
-
-#### Constructor
-
-```python
-ComplianceEvaluator(models_dir: str)
-```
-
-**Parameters:**
-- `models_dir`: Directory containing trained models
-
-#### Methods
-
-##### `extract_features(code: str) -> Dict[str, Any]`
-
-Extracts features from C code for analysis.
-
-**Parameters:**
-- `code`: C code string
-
-**Returns:**
-- Dictionary of extracted features
-
-##### `check_power_of_10_rules(code: str) -> List[Dict[str, Any]]`
-
-Checks code against NASA Power of 10 rules.
-
-**Parameters:**
-- `code`: C code string
-
-**Returns:**
-- List of rule violations
-
-##### `predict_compliance(code: str) -> Dict[str, Any]`
-
-Predicts compliance using trained models.
-
-**Parameters:**
-- `code`: C code string
-
-**Returns:**
-- Dictionary with compliance predictions and violations
-
-##### `generate_report(code: str, result: Dict[str, Any]) -> str`
-
-Generates a detailed compliance report.
-
-**Parameters:**
-- `code`: C code string
-- `result`: Compliance analysis result
-
-**Returns:**
-- Formatted compliance report string
-
-### NASAComplianceChecker Class
-
-Standalone compliance checker without ML models.
-
-#### Constructor
-
-```python
-NASAComplianceChecker()
-```
-
-#### Methods
-
-##### `load_code(code: str)`
-
-Loads code for analysis.
-
-**Parameters:**
-- `code`: C code string
-
-##### `check_all_rules() -> List[Violation]`
-
-Checks all NASA coding standards.
-
-**Returns:**
-- List of Violation objects
-
-##### `calculate_compliance_score() -> int`
-
-Calculates overall compliance score.
-
-**Returns:**
-- Compliance score (0-100)
-
-##### `get_compliance_level() -> str`
-
-Gets compliance level based on score.
-
-**Returns:**
-- Compliance level string
-
-##### `generate_report() -> str`
-
-Generates compliance report.
-
-**Returns:**
-- Formatted compliance report string
-
-## Data Structures
-
-### Violation Class
-
-Represents a coding standard violation.
-
-```python
-@dataclass
-class Violation:
-    rule_id: str
-    rule_name: str
-    description: str
-    severity: Severity
-    line_number: int
-    suggestion: str
-    code_snippet: str = ""
-```
-
-### Training Data Format
-
-Training data should be in JSON format with the following structure:
-
-```json
-{
-  "code_sample": "C code string",
-  "compliance_score": 95,
-  "compliance_level": "fully_compliant",
-  "violations": [],
-  "annotations": {
-    "function_count": 3,
-    "line_count": 65,
-    "complexity_score": 3,
-    "nesting_depth": 3,
-    "variable_count": 8,
-    "pointer_count": 4,
-    "loop_count": 1,
-    "conditional_count": 6
-  },
-  "tags": ["sensor_processing", "data_validation"],
-  "difficulty": "intermediate"
-}
-```
-
-## Error Handling
-
-All API methods include proper error handling and logging. Errors are logged using Python's logging module and appropriate error messages are returned to the caller.
-
-## Performance Considerations
-
-- **Traditional ML**: Fast training and inference, good for rule-based violations
-- **Neural Network**: Slower training, better for complex pattern recognition
-- **Compliance Checker**: Fastest option, no ML model loading required
-
-## Dependencies
-
-### Required Python Packages
-
-- `numpy>=1.21.0`
-- `pandas>=1.3.0`
-- `scikit-learn>=1.0.0`
-- `torch>=1.9.0`
-- `transformers>=4.11.0`
-- `click>=8.0.0`
-- `rich>=10.0.0`
-
-### Optional Dependencies
-
-- `tensorboard` for training visualization
-- `wandb` for experiment tracking
-- `joblib` for model serialization
-
-## Examples
-
-### Training a Model
-
-```python
-from ml_models.train_compliance_model import ComplianceTrainer
-
-# Load configuration
-config = {
-    'model_name': 'microsoft/codebert-base',
-    'learning_rate': 2e-5,
-    'batch_size': 16,
-    'epochs': 10
-}
-
-# Initialize trainer
-trainer = ComplianceTrainer(config)
-
-# Load data
-compliant_data, non_compliant_data = trainer.load_training_data('./training_data')
-
-# Train models
-if compliant_data and non_compliant_data:
-    all_data = compliant_data + non_compliant_data
-    train_data, val_data = train_test_split(all_data, test_size=0.2)
-    
-    # Train neural network
-    trainer.train_neural_network(train_data, val_data)
-    trainer.save_model(None, './models', 'neural_network')
-```
-
-### Evaluating Code
-
-```python
-from ml_models.evaluate_compliance import ComplianceEvaluator
-
-# Initialize evaluator
-evaluator = ComplianceEvaluator('./trained_models')
-
-# Evaluate code
-code = """
-int main() {
-    int x = 5;
-    return x;
-}
-"""
-
-result = evaluator.predict_compliance(code)
-report = evaluator.generate_report(code, result)
-print(report)
-```
-
-### Standalone Compliance Checking
+### Python API
 
 ```python
 from tools.compliance_checker import NASAComplianceChecker
 
-# Initialize checker
 checker = NASAComplianceChecker()
-
-# Load and check code
-checker.load_code(code)
+checker.load_code(source)
 violations = checker.check_all_rules()
-
-# Generate report
-report = checker.generate_report()
-print(report)
+score = checker.calculate_compliance_score()
+level = checker.get_compliance_level()
+print(checker.generate_report())
 ```
 
-## Troubleshooting
+Features: comment/string neutralization, function/loop extraction, Power of 10–oriented heuristics plus style gates.
 
-### Common Issues
+---
 
-1. **Model Loading Errors**: Ensure trained models exist in the specified directory
-2. **Memory Issues**: Reduce batch size for large code samples
-3. **Training Failures**: Check training data format and configuration
-4. **Performance Issues**: Use GPU if available for neural network training
+## 5. Static analysis integration — `tools/static_analysis_integration.py`
 
-### Debug Mode
-
-Enable debug logging by setting the log level:
+```bash
+python3 tools/static_analysis_integration.py --file sample.c
+python3 tools/static_analysis_integration.py --file sample.c --json --output out.json
+```
 
 ```python
-import logging
-logging.basicConfig(level=logging.DEBUG)
+from tools.static_analysis_integration import StaticAnalysisIntegrator
+
+integ = StaticAnalysisIntegrator({})
+results = integ.run_all_tools("sample.c")
+print(integ.generate_compliance_report(results))
 ```
 
-## Support
+Available tools are probed at init (Cobra, cppcheck, clang-tidy, splint, flawfinder). Parsers use ElementTree XML / structured text / CSV — not HTML scrapes.
 
-For issues and questions:
+---
 
-1. Check the troubleshooting section
-2. Review the training data format
-3. Verify all dependencies are installed
-4. Check the compliance rules documentation
+## 6. ML path
+
+### Shared model — `ml_models/compliance_model.py`
+
+`ComplianceClassifier` — CodeBERT-based classification + regression head. Imported by train and evaluate.
+
+### Train — `ml_models/train_compliance_model.py`
+
+```bash
+cd ml_models
+python3 train_compliance_model.py --data-dir ../training_data --model-type both
+```
+
+Typical artifacts: `random_forest_model.joblib`, `neural_network_model.pt` (`state_dict`).
+
+### Evaluate — `ml_models/evaluate_compliance.py`
+
+```bash
+python3 evaluate_compliance.py --code-file ../tools/fixtures/bad_flight.c
+```
+
+Behavior:
+
+- Instantiates `NASAComplianceChecker` as source of truth for violations/score
+- Optional RF only if trusted-model load allowed
+- Torch: `weights_only=True` when supported
+
+ML output fields are advisory (`ml_score`, `ml_level`) beside checker results.
+
+---
+
+## 7. Tests
+
+```bash
+python3 tools/test_compliance_system.py
+```
+
+Covers heuristic C cases, static-analysis parser units, and unified C/Rust/Asm fixture routing.
+
+---
+
+## 8. Shared report schema (JSON)
+
+```json
+{
+  "language": "rust",
+  "path": "core.rs",
+  "engine": "tools.checkers.rust_p10 (NASA-aligned peer; not Cobra)",
+  "ok": false,
+  "score": 25,
+  "finding_count": 3,
+  "findings": [
+    {
+      "language": "rust",
+      "rule_id": "p10_1",
+      "rule_name": "No complex control flow / recursion",
+      "description": "Recursive call to 'factorial' detected",
+      "severity": "critical",
+      "line_number": 7,
+      "suggestion": "Replace recursion with an iterative, bounded algorithm",
+      "engine": "...",
+      "code_snippet": "n * factorial(n - 1)"
+    }
+  ],
+  "notes": ["Cobra has no Rust P10 library; ..."],
+  "cobra_detail_file": null
+}
+```
+
+Severities: `minor` | `moderate` | `major` | `critical`.  
+`ok` is false if any moderate/major/critical finding exists.
+
+---
+
+## Related
+
+- [`deployment_guide.md`](deployment_guide.md)
+- [`current_system_state.md`](current_system_state.md)
+- [`../tools/README.rst`](../tools/README.rst)
+- [`../third_party/README.rst`](../third_party/README.rst)

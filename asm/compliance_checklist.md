@@ -38,6 +38,7 @@ Mark items only with evidence (listings, review records, map files).
 - [ ] Listings and linker map retained
 - [ ] Shared error codes / maxima with C headers
 - [ ] Objdump/review after toolchain changes
+- [ ] `tools/nasa_check.py` run on flight `.S`/`.s` (Asm peer P10 engine — not Cobra)
 
 ## E. Interrupts and stack
 

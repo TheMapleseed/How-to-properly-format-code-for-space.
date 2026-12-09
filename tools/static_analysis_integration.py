@@ -2,26 +2,41 @@
 """
 Static Analysis Integration for NASA C Code Compliance
 
-This tool integrates with industry-standard static analysis tools to provide
-comprehensive compliance checking and enhance ML training data quality.
+Runs available third-party analyzers and maps findings to Power of 10 /
+NASA C rule categories. Parsing is strict (XML/CSV/structured text); missing
+tools produce empty results, not fabricated findings.
 """
 
-import subprocess
-import json
-import re
-import os
-from pathlib import Path
-from typing import Dict, List, Any, Optional
-from dataclasses import dataclass
-import logging
+from __future__ import annotations
 
-# Configure logging
+import argparse
+import csv
+import io
+import json
+import logging
+import os
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+# Hard limits so runaway tools cannot hang NASA tooling pipelines.
+_TOOL_TIMEOUT_SEC = 60
+_VERSION_TIMEOUT_SEC = 5
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
 @dataclass
 class StaticAnalysisResult:
-    """Result from static analysis tool."""
+    """Result from a static analysis tool."""
+
     tool_name: str
     file_path: str
     line_number: int
@@ -31,546 +46,544 @@ class StaticAnalysisResult:
     category: str
     confidence: float
 
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+def _tool_available(binary: str) -> bool:
+    if shutil.which(binary) is None:
+        return False
+    try:
+        result = subprocess.run(
+            [binary, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=_VERSION_TIMEOUT_SEC,
+            check=False,
+        )
+        return result.returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        return False
+
+
+def _run(cmd: List[str], timeout: int = _TOOL_TIMEOUT_SEC) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+
+
 class StaticAnalysisIntegrator:
-    """Integrates multiple static analysis tools for comprehensive compliance checking."""
-    
-    def __init__(self, config: Dict[str, Any]):
-        self.config = config
-        self.tools = {
-            'cppcheck': self._check_cppcheck_available(),
-            'clang_tidy': self._check_clang_tidy_available(),
-            'splint': self._check_splint_available(),
-            'flawfinder': self._check_flawfinder_available()
+    """Integrates multiple static analysis tools for compliance checking."""
+
+    def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
+        self.config = config or {}
+        self.available = {
+            "cobra": self._cobra_available(),
+            "cppcheck": _tool_available("cppcheck"),
+            "clang_tidy": _tool_available("clang-tidy"),
+            "splint": _tool_available("splint"),
+            "flawfinder": _tool_available("flawfinder"),
         }
-        
-        logger.info(f"Available static analysis tools: {list(self.tools.keys())}")
-    
-    def _check_cppcheck_available(self) -> bool:
-        """Check if cppcheck is available."""
+        logger.info(
+            "Available static analysis tools: %s",
+            [name for name, ok in self.available.items() if ok] or ["(none)"],
+        )
+
+    @staticmethod
+    def _cobra_available() -> bool:
         try:
-            result = subprocess.run(['cppcheck', '--version'], 
-                                  capture_output=True, text=True, timeout=5)
-            return result.returncode == 0
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            return False
-    
-    def _check_clang_tidy_available(self) -> bool:
-        """Check if clang-tidy is available."""
+            from tools.cobra_check import _resolve_cobra  # local import
+
+            _resolve_cobra()
+            return (_REPO_ROOT / "third_party" / "cobra" / "rules").is_dir()
+        except Exception:
+            # Allow running as script from tools/ without package install.
+            bin_path = _REPO_ROOT / "third_party" / "cobra_bin" / "cobra"
+            src_path = _REPO_ROOT / "third_party" / "cobra" / "src" / "cobra"
+            return bin_path.is_file() or src_path.is_file()
+
+    def run_cobra(self, file_path: str, ruleset: str = "p10") -> List[StaticAnalysisResult]:
+        """Run NASA/JPL-origin Cobra with Power of 10 or JPL rules."""
+        if not self.available["cobra"]:
+            logger.warning("cobra not available (run tools/setup_cobra.sh)")
+            return []
+        sys_path_added = False
+        if str(_REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(_REPO_ROOT))
+            sys_path_added = True
         try:
-            result = subprocess.run(['clang-tidy', '--version'], 
-                                  capture_output=True, text=True, timeout=5)
-            return result.returncode == 0
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            return False
-    
-    def _check_splint_available(self) -> bool:
-        """Check if splint is available."""
+            from tools.cobra_check import run_cobra
+        except ImportError:
+            logger.error("tools.cobra_check import failed")
+            return []
+        finally:
+            # Keep path for subsequent imports; no need to remove.
+            _ = sys_path_added
+
         try:
-            result = subprocess.run(['splint', '--version'], 
-                                  capture_output=True, text=True, timeout=5)
-            return result.returncode == 0
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            return False
-    
-    def _check_flawfinder_available(self) -> bool:
-        """Check if flawfinder is available."""
-        try:
-            result = subprocess.run(['flawfinder', '--version'], 
-                                  capture_output=True, text=True, timeout=5)
-            return result.returncode == 0
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            return False
-    
+            proc = run_cobra([Path(file_path)], ruleset=ruleset, timeout=_TOOL_TIMEOUT_SEC)
+        except Exception as exc:
+            logger.error("cobra error for %s: %s", file_path, exc)
+            return []
+
+        results: List[StaticAnalysisResult] = []
+        detail_name = "_P10_.txt" if ruleset.startswith("p10") else "_JPL_.txt"
+        if ruleset == "jpl":
+            detail_name = "_JPL_.txt"
+        detail = Path.cwd() / detail_name
+        if not detail.is_file():
+            # Fall back to parsing stdout captions when detail file absent.
+            for line in (proc.stdout or "").splitlines():
+                if "Rule" in line or "patterns" in line:
+                    results.append(
+                        StaticAnalysisResult(
+                            tool_name="cobra",
+                            file_path=file_path,
+                            line_number=0,
+                            severity="warning",
+                            message=line.strip(),
+                            rule_id=ruleset,
+                            category=f"cobra_{ruleset}",
+                            confidence=0.95,
+                        )
+                    )
+            return results
+
+        current_rule = ruleset
+        for line in detail.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("=== "):
+                current_rule = line.strip("= ").strip()
+                continue
+            # Lines like: "     9    goto done;"
+            m = re.match(r"^\s*(\d+)\s+(.*\S)\s*$", line)
+            if not m:
+                continue
+            # Skip range headers like "2: 2..5 (3 lines)"
+            if re.match(r"^\d+:\s*\d+", line.strip()):
+                continue
+            results.append(
+                StaticAnalysisResult(
+                    tool_name="cobra",
+                    file_path=file_path,
+                    line_number=int(m.group(1)),
+                    severity="warning",
+                    message=m.group(2),
+                    rule_id=current_rule,
+                    category=f"cobra_{ruleset}",
+                    confidence=0.95,
+                )
+            )
+        return results
+
     def run_cppcheck(self, file_path: str) -> List[StaticAnalysisResult]:
-        """Run cppcheck on a C file."""
-        if not self.tools['cppcheck']:
+        if not self.available["cppcheck"]:
             logger.warning("cppcheck not available")
             return []
-        
-        results = []
+        cmd = [
+            "cppcheck",
+            "--enable=warning,style,performance,portability",
+            "--xml",
+            "--xml-version=2",
+            "--suppress=missingIncludeSystem",
+            "--suppress=unusedFunction",
+            file_path,
+        ]
         try:
-            # Run cppcheck with comprehensive checks
-            cmd = [
-                'cppcheck',
-                '--enable=all',           # Enable all checks
-                '--xml',                  # XML output
-                '--xml-version=2',        # XML version 2
-                '--suppress=missingIncludeSystem',  # Suppress system include warnings
-                '--suppress=unusedFunction',        # Suppress unused function warnings
-                file_path
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-            
-            if result.returncode == 0 or result.returncode == 1:  # cppcheck returns 1 for warnings
-                # Parse XML output
-                results = self._parse_cppcheck_xml(result.stdout, file_path)
-            
+            proc = _run(cmd)
         except subprocess.TimeoutExpired:
-            logger.error(f"cppcheck timed out for {file_path}")
-        except Exception as e:
-            logger.error(f"cppcheck error for {file_path}: {e}")
-        
-        return results
-    
+            logger.error("cppcheck timed out for %s", file_path)
+            return []
+        except OSError as exc:
+            logger.error("cppcheck error for %s: %s", file_path, exc)
+            return []
+        # cppcheck writes XML to stderr by design.
+        xml_blob = proc.stderr if proc.stderr.strip().startswith("<?xml") else proc.stdout
+        if not xml_blob.strip():
+            xml_blob = proc.stderr or proc.stdout
+        return self._parse_cppcheck_xml(xml_blob, file_path)
+
     def run_clang_tidy(self, file_path: str) -> List[StaticAnalysisResult]:
-        """Run clang-tidy on a C file."""
-        if not self.tools['clang_tidy']:
+        if not self.available["clang_tidy"]:
             logger.warning("clang-tidy not available")
             return []
-        
-        results = []
+        # Prefer export-fixes YAML/JSON-ish diagnostics over console text.
+        # clang-tidy text diagnostics are still parsed as a reliable fallback.
+        cmd = [
+            "clang-tidy",
+            file_path,
+            "--quiet",
+            "--checks=-*,bugprone-*,clang-analyzer-*,cert-*,misc-redundant-expression",
+            "--",
+            "-std=c11",
+        ]
         try:
-            # Run clang-tidy with comprehensive checks
-            cmd = [
-                'clang-tidy',
-                '--checks=*',            # All checks
-                '--warnings-as-errors=*', # Treat warnings as errors
-                '--format-style=json',    # JSON output
-                file_path
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-            
-            if result.returncode == 0 or result.returncode == 1:  # clang-tidy returns 1 for warnings
-                # Parse JSON output
-                results = self._parse_clang_tidy_json(result.stdout, file_path)
-            
+            proc = _run(cmd)
         except subprocess.TimeoutExpired:
-            logger.error(f"clang-tidy timed out for {file_path}")
-        except Exception as e:
-            logger.error(f"clang-tidy error for {file_path}: {e}")
-        
-        return results
-    
+            logger.error("clang-tidy timed out for %s", file_path)
+            return []
+        except OSError as exc:
+            logger.error("clang-tidy error for %s: %s", file_path, exc)
+            return []
+        return self._parse_clang_tidy_text(proc.stdout + "\n" + proc.stderr, file_path)
+
     def run_splint(self, file_path: str) -> List[StaticAnalysisResult]:
-        """Run splint on a C file."""
-        if not self.tools['splint']:
+        if not self.available["splint"]:
             logger.warning("splint not available")
             return []
-        
-        results = []
+        cmd = [
+            "splint",
+            "+bounds",
+            "+strict",
+            "-showsummary",
+            "-expect",
+            "9999",
+            file_path,
+        ]
         try:
-            # Run splint with comprehensive checks
-            cmd = [
-                'splint',
-                '+all',                  # All checks
-                '+bounds',               # Array bounds checking
-                '+strict',               # Strict checking
-                '+unrecog',             # Unrecognized identifier checking
-                file_path
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-            
-            if result.returncode == 0 or result.returncode == 1:  # splint returns 1 for warnings
-                # Parse text output
-                results = self._parse_splint_output(result.stdout, file_path)
-            
+            proc = _run(cmd)
         except subprocess.TimeoutExpired:
-            logger.error(f"splint timed out for {file_path}")
-        except Exception as e:
-            logger.error(f"splint error for {file_path}: {e}")
-        
-        return results
-    
+            logger.error("splint timed out for %s", file_path)
+            return []
+        except OSError as exc:
+            logger.error("splint error for %s: %s", file_path, exc)
+            return []
+        return self._parse_splint_output(proc.stdout + "\n" + proc.stderr, file_path)
+
     def run_flawfinder(self, file_path: str) -> List[StaticAnalysisResult]:
-        """Run flawfinder on a C file."""
-        if not self.tools['flawfinder']:
+        if not self.available["flawfinder"]:
             logger.warning("flawfinder not available")
             return []
-        
-        results = []
+        # CSV is stable and machine-parseable; avoid HTML scraping.
+        cmd = [
+            "flawfinder",
+            "--csv",
+            "--columns",
+            "--dataonly",
+            "--minlevel=1",
+            file_path,
+        ]
         try:
-            # Run flawfinder with comprehensive checks
-            cmd = [
-                'flawfinder',
-                '--html',                # HTML output
-                '--context',             # Show context
-                '--minlevel', '1',       # Minimum risk level
-                file_path
-            ]
-            
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-            
-            if result.returncode == 0:
-                # Parse HTML output
-                results = self._parse_flawfinder_html(result.stdout, file_path)
-            
+            proc = _run(cmd)
         except subprocess.TimeoutExpired:
-            logger.error(f"flawfinder timed out for {file_path}")
-        except Exception as e:
-            logger.error(f"flawfinder error for {file_path}: {e}")
-        
-        return results
-    
+            logger.error("flawfinder timed out for %s", file_path)
+            return []
+        except OSError as exc:
+            logger.error("flawfinder error for %s: %s", file_path, exc)
+            return []
+        return self._parse_flawfinder_csv(proc.stdout, file_path)
+
     def _parse_cppcheck_xml(self, xml_output: str, file_path: str) -> List[StaticAnalysisResult]:
-        """Parse cppcheck XML output."""
-        results = []
-        
-        # Simple XML parsing for cppcheck output
-        # In production, use proper XML parser
-        error_pattern = r'<error id="([^"]+)" severity="([^"]+)" msg="([^"]+)" verbose="[^"]*" cwe="[^"]*">'
-        location_pattern = r'<location file="[^"]*" line="(\d+)" column="[^"]*"'
-        
-        for match in re.finditer(error_pattern, xml_output):
-            rule_id = match.group(1)
-            severity = match.group(2)
-            message = match.group(3)
-            
-            # Find corresponding location
-            location_match = re.search(location_pattern, xml_output[match.start():])
-            line_number = int(location_match.group(1)) if location_match else 0
-            
-            # Map cppcheck rules to NASA/MISRA/JPL standards
-            nasa_rule = self._map_cppcheck_to_nasa(rule_id)
-            
-            results.append(StaticAnalysisResult(
-                tool_name='cppcheck',
-                file_path=file_path,
-                line_number=line_number,
-                severity=severity,
-                message=message,
-                rule_id=rule_id,
-                category=nasa_rule,
-                confidence=0.9
-            ))
-        
-        return results
-    
-    def _parse_clang_tidy_json(self, json_output: str, file_path: str) -> List[StaticAnalysisResult]:
-        """Parse clang-tidy JSON output."""
-        results = []
-        
+        results: List[StaticAnalysisResult] = []
+        if not xml_output or not xml_output.strip():
+            return results
         try:
-            data = json.loads(json_output)
-            
-            for diagnostic in data:
-                if 'diagnostics' in diagnostic:
-                    for diag in diagnostic['diagnostics']:
-                        # Map clang-tidy rules to NASA/MISRA/JPL standards
-                        nasa_rule = self._map_clang_tidy_to_nasa(diag.get('check_name', ''))
-                        
-                        results.append(StaticAnalysisResult(
-                            tool_name='clang-tidy',
-                            file_path=file_path,
-                            line_number=diag.get('line', 0),
-                            severity=diag.get('level', 'warning'),
-                            message=diag.get('message', ''),
-                            rule_id=diag.get('check_name', ''),
-                            category=nasa_rule,
-                            confidence=0.85
-                        ))
-        except json.JSONDecodeError:
-            logger.warning(f"Failed to parse clang-tidy JSON output for {file_path}")
-        
+            root = ET.fromstring(xml_output)
+        except ET.ParseError as exc:
+            logger.warning("Failed to parse cppcheck XML for %s: %s", file_path, exc)
+            return results
+
+        # Prefer <errors><error>…; fall back to any <error> nodes.
+        error_nodes = root.findall(".//error")
+        for err in error_nodes:
+            rule_id = err.get("id") or "cppcheck"
+            severity = err.get("severity") or "warning"
+            message = err.get("msg") or err.get("verbose") or ""
+            line_number = 0
+            loc = err.find("location")
+            if loc is not None:
+                try:
+                    line_number = int(loc.get("line") or "0")
+                except ValueError:
+                    line_number = 0
+            results.append(
+                StaticAnalysisResult(
+                    tool_name="cppcheck",
+                    file_path=file_path,
+                    line_number=line_number,
+                    severity=severity,
+                    message=message,
+                    rule_id=rule_id,
+                    category=self._map_cppcheck_to_nasa(rule_id),
+                    confidence=0.9,
+                )
+            )
         return results
-    
+
+    def _parse_clang_tidy_text(self, text: str, file_path: str) -> List[StaticAnalysisResult]:
+        """Parse clang-tidy diagnostic lines: path:line:col: severity: message [check]."""
+        results: List[StaticAnalysisResult] = []
+        pattern = re.compile(
+            r"^(?P<path>[^:\n]+):(?P<line>\d+):(?P<col>\d+):\s*"
+            r"(?P<severity>error|warning|note):\s*"
+            r"(?P<message>.*?)\s*"
+            r"\[(?P<check>[^\]]+)\]\s*$",
+            re.MULTILINE,
+        )
+        for match in pattern.finditer(text or ""):
+            if match.group("severity") == "note":
+                continue
+            check = match.group("check")
+            try:
+                line_number = int(match.group("line"))
+            except ValueError:
+                line_number = 0
+            results.append(
+                StaticAnalysisResult(
+                    tool_name="clang-tidy",
+                    file_path=file_path,
+                    line_number=line_number,
+                    severity=match.group("severity"),
+                    message=match.group("message").strip(),
+                    rule_id=check,
+                    category=self._map_clang_tidy_to_nasa(check),
+                    confidence=0.85,
+                )
+            )
+        return results
+
     def _parse_splint_output(self, text_output: str, file_path: str) -> List[StaticAnalysisResult]:
-        """Parse splint text output."""
-        results = []
-        
-        # Parse splint output format
-        # Format: file:line: message
-        line_pattern = r'([^:]+):(\d+):\s*(.+)'
-        
-        for match in re.finditer(line_pattern, text_output):
-            line_number = int(match.group(2))
-            message = match.group(3)
-            
-            # Map splint rules to NASA/MISRA/JPL standards
-            nasa_rule = self._map_splint_to_nasa(message)
-            
-            results.append(StaticAnalysisResult(
-                tool_name='splint',
-                file_path=file_path,
-                line_number=line_number,
-                severity='warning',
-                message=message,
-                rule_id='splint',
-                category=nasa_rule,
-                confidence=0.8
-            ))
-        
+        results: List[StaticAnalysisResult] = []
+        # Typical: file:line:col: message  OR  file:line: message
+        line_pattern = re.compile(
+            r"^(?P<path>[^:\n]+):(?P<line>\d+)(?::(?P<col>\d+))?:\s*(?P<message>.+)$",
+            re.MULTILINE,
+        )
+        for match in line_pattern.finditer(text_output or ""):
+            message = match.group("message").strip()
+            if not message or message.lower().startswith("parse error"):
+                # Still record parse errors — they indicate the tool could not analyze.
+                pass
+            try:
+                line_number = int(match.group("line"))
+            except ValueError:
+                line_number = 0
+            results.append(
+                StaticAnalysisResult(
+                    tool_name="splint",
+                    file_path=file_path,
+                    line_number=line_number,
+                    severity="warning",
+                    message=message,
+                    rule_id="splint",
+                    category=self._map_splint_to_nasa(message),
+                    confidence=0.8,
+                )
+            )
         return results
-    
-    def _parse_flawfinder_html(self, html_output: str, file_path: str) -> List[StaticAnalysisResult]:
-        """Parse flawfinder HTML output."""
-        results = []
-        
-        # Parse flawfinder HTML output
-        # Look for risk patterns
-        risk_pattern = r'Risk level (\d+):\s*([^<]+)'
-        
-        for match in re.finditer(risk_pattern, html_output):
-            risk_level = int(match.group(1))
-            description = match.group(2)
-            
-            # Map flawfinder patterns to NASA/MISRA/JPL standards
-            nasa_rule = self._map_flawfinder_to_nasa(description)
-            
-            results.append(StaticAnalysisResult(
-                tool_name='flawfinder',
-                file_path=file_path,
-                line_number=0,  # flawfinder doesn't always provide line numbers
-                severity=f'risk_level_{risk_level}',
-                message=description,
-                rule_id='flawfinder',
-                category=nasa_rule,
-                confidence=0.75
-            ))
-        
+
+    def _parse_flawfinder_csv(self, csv_output: str, file_path: str) -> List[StaticAnalysisResult]:
+        results: List[StaticAnalysisResult] = []
+        if not csv_output or not csv_output.strip():
+            return results
+        reader = csv.DictReader(io.StringIO(csv_output))
+        for row in reader:
+            # Expected columns vary slightly by version; be defensive.
+            try:
+                line_number = int(row.get("Line") or row.get("line") or "0")
+            except ValueError:
+                line_number = 0
+            try:
+                level = int(row.get("Level") or row.get("level") or "1")
+            except ValueError:
+                level = 1
+            message = (
+                row.get("Warning")
+                or row.get("warning")
+                or row.get("Name")
+                or row.get("name")
+                or ""
+            ).strip()
+            rule = (row.get("Name") or row.get("name") or "flawfinder").strip()
+            results.append(
+                StaticAnalysisResult(
+                    tool_name="flawfinder",
+                    file_path=file_path,
+                    line_number=line_number,
+                    severity=f"risk_level_{level}",
+                    message=message,
+                    rule_id=rule,
+                    category=self._map_flawfinder_to_nasa(message),
+                    confidence=0.75,
+                )
+            )
         return results
-    
+
     def _map_cppcheck_to_nasa(self, rule_id: str) -> str:
-        """Map cppcheck rules to NASA coding standards."""
         mapping = {
-            'unusedFunction': 'style_unused_code',
-            'missingInclude': 'style_includes',
-            'unusedVariable': 'style_unused_code',
-            'unreadVariable': 'style_unused_code',
-            'unassignedVariable': 'rule_6',
-            'nullPointer': 'rule_5',
-            'arrayIndexOutOfBounds': 'style_bounds_checking',
-            'memoryLeak': 'rule_3',
-            'resourceLeak': 'rule_3',
-            'useInitializationList': 'rule_6',
-            'variableScope': 'rule_6',
-            'redundantAssignment': 'rule_10',
-            'redundantCondition': 'style_logic',
-            'redundantPointerOp': 'rule_5',
-            'stlSize': 'style_containers',
-            'stlBoundaries': 'style_bounds_checking',
-            'stlStrFind': 'style_strings',
-            'stlStrVar': 'style_strings',
-            'stlStrConcat': 'style_strings',
-            'stlStrSize': 'style_strings'
+            "unusedFunction": "style_unused_code",
+            "missingInclude": "style_includes",
+            "unusedVariable": "style_unused_code",
+            "unreadVariable": "style_unused_code",
+            "unassignedVariable": "rule_6",
+            "nullPointer": "rule_5",
+            "arrayIndexOutOfBounds": "style_bounds_checking",
+            "memoryLeak": "rule_3",
+            "resourceLeak": "rule_3",
+            "uninitvar": "rule_6",
+            "variableScope": "rule_6",
+            "redundantAssignment": "rule_10",
+            "redundantCondition": "style_logic",
+            "redundantPointerOp": "rule_5",
         }
-        
-        return mapping.get(rule_id, 'style_general')
-    
+        return mapping.get(rule_id, "style_general")
+
     def _map_clang_tidy_to_nasa(self, rule_id: str) -> str:
-        """Map clang-tidy rules to NASA coding standards."""
         mapping = {
-            'bugprone-assignment-in-if-condition': 'rule_9',
-            'bugprone-branch-clone': 'style_logic',
-            'bugprone-dangling-handle': 'rule_5',
-            'bugprone-dynamic-static-initializers': 'rule_3',
-            'bugprone-exception-escape': 'rule_1',
-            'bugprone-fold-init-type': 'style_types',
-            'bugprone-forward-declaration-namespace': 'style_includes',
-            'bugprone-forwarding-reference-overload': 'style_functions',
-            'bugprone-inaccurate-erase': 'style_containers',
-            'bugprone-infinite-loop': 'rule_2',
-            'bugprone-integer-division': 'style_arithmetic',
-            'bugprone-lambda-function-name': 'style_functions',
-            'bugprone-macro-parentheses': 'rule_8',
-            'bugprone-macro-repeated-side-effects': 'rule_8',
-            'bugprone-misplaced-operator-new': 'rule_3',
-            'bugprone-misplaced-pointer-arithmetic-in-alloc': 'rule_3',
-            'bugprone-misplaced-widening-cast': 'style_types',
-            'bugprone-move-forwarding-reference': 'style_functions',
-            'bugprone-multiple-statement-macro': 'rule_8',
-            'bugprone-no-escape': 'style_security',
-            'bugprone-not-null-terminated-result': 'style_strings',
-            'bugprone-parent-virtual-call': 'style_inheritance',
-            'bugprone-posix-return': 'style_functions',
-            'bugprone-reserved-identifier': 'style_naming',
-            'bugprone-sizeof-container': 'style_containers',
-            'bugprone-sizeof-expression': 'style_types',
-            'bugprone-spuriously-missing-initialization': 'rule_6',
-            'bugprone-string-constructor': 'style_strings',
-            'bugprone-string-integer-assignment': 'style_types',
-            'bugprone-string-literal-with-embedded-nul': 'style_strings',
-            'bugprone-suspicious-enum-usage': 'style_enums',
-            'bugprone-suspicious-missing-comma': 'style_syntax',
-            'bugprone-suspicious-semicolon': 'style_syntax',
-            'bugprone-suspicious-string-compare': 'style_strings',
-            'bugprone-swapped-arguments': 'style_functions',
-            'bugprone-terminating-continue': 'rule_1',
-            'bugprone-throw-keyword-missing': 'style_exceptions',
-            'bugprone-too-small-loop-variable': 'style_types',
-            'bugprone-undefined-behavior': 'style_undefined',
-            'bugprone-undelegated-constructor': 'style_classes',
-            'bugprone-unhandled-self-move': 'style_moves',
-            'bugprone-unused-raii': 'style_resources',
-            'bugprone-unused-return-value': 'style_functions',
-            'bugprone-use-after-move': 'style_moves',
-            'bugprone-virtual-near-miss': 'style_inheritance'
+            "bugprone-assignment-in-if-condition": "rule_9",
+            "bugprone-infinite-loop": "rule_2",
+            "bugprone-macro-parentheses": "rule_8",
+            "bugprone-macro-repeated-side-effects": "rule_8",
+            "bugprone-multiple-statement-macro": "rule_8",
+            "bugprone-terminating-continue": "rule_1",
+            "bugprone-spuriously-missing-initialization": "rule_6",
+            "clang-analyzer-unix.Malloc": "rule_3",
+            "clang-analyzer-core.NullDereference": "rule_5",
+            "clang-analyzer-core.uninitialized.Assign": "rule_6",
         }
-        
-        return mapping.get(rule_id, 'style_general')
-    
+        if rule_id in mapping:
+            return mapping[rule_id]
+        if rule_id.startswith("bugprone-") or rule_id.startswith("clang-analyzer-"):
+            return "style_general"
+        return "style_general"
+
     def _map_splint_to_nasa(self, message: str) -> str:
-        """Map splint messages to NASA coding standards."""
         message_lower = message.lower()
-        
-        if 'uninitialized' in message_lower:
-            return 'rule_6'
-        elif 'null pointer' in message_lower:
-            return 'rule_5'
-        elif 'memory leak' in message_lower:
-            return 'rule_3'
-        elif 'array bounds' in message_lower:
-            return 'style_bounds_checking'
-        elif 'unused' in message_lower:
-            return 'style_unused_code'
-        elif 'type' in message_lower:
-            return 'style_types'
-        else:
-            return 'style_general'
-    
+        if "uninitialized" in message_lower:
+            return "rule_6"
+        if "null" in message_lower:
+            return "rule_5"
+        if "memory leak" in message_lower or "storage leak" in message_lower:
+            return "rule_3"
+        if "bound" in message_lower or "array" in message_lower:
+            return "style_bounds_checking"
+        if "unused" in message_lower:
+            return "style_unused_code"
+        if "type" in message_lower:
+            return "style_types"
+        return "style_general"
+
     def _map_flawfinder_to_nasa(self, description: str) -> str:
-        """Map flawfinder patterns to NASA coding standards."""
         desc_lower = description.lower()
-        
-        if 'buffer overflow' in desc_lower:
-            return 'style_bounds_checking'
-        elif 'format string' in desc_lower:
-            return 'style_security'
-        elif 'race condition' in desc_lower:
-            return 'style_concurrency'
-        elif 'command injection' in desc_lower:
-            return 'style_security'
-        else:
-            return 'style_security'
-    
+        if "buffer" in desc_lower or "overflow" in desc_lower:
+            return "style_bounds_checking"
+        if "format" in desc_lower:
+            return "style_security"
+        if "race" in desc_lower:
+            return "style_concurrency"
+        if "malloc" in desc_lower or "free" in desc_lower or "alloc" in desc_lower:
+            return "rule_3"
+        return "style_security"
+
     def run_all_tools(self, file_path: str) -> Dict[str, List[StaticAnalysisResult]]:
-        """Run all available static analysis tools on a file."""
-        results = {}
-        
-        if self.tools['cppcheck']:
-            results['cppcheck'] = self.run_cppcheck(file_path)
-        
-        if self.tools['clang_tidy']:
-            results['clang_tidy'] = self.run_clang_tidy(file_path)
-        
-        if self.tools['splint']:
-            results['splint'] = self.run_splint(file_path)
-        
-        if self.tools['flawfinder']:
-            results['flawfinder'] = self.run_flawfinder(file_path)
-        
+        path = Path(file_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"C file not found: {file_path}")
+        results: Dict[str, List[StaticAnalysisResult]] = {}
+        runners = {
+            "cobra": self.run_cobra,
+            "cppcheck": self.run_cppcheck,
+            "clang_tidy": self.run_clang_tidy,
+            "splint": self.run_splint,
+            "flawfinder": self.run_flawfinder,
+        }
+        for name, runner in runners.items():
+            if self.available.get(name):
+                results[name] = runner(str(path))
         return results
-    
+
     def generate_compliance_report(self, results: Dict[str, List[StaticAnalysisResult]]) -> str:
-        """Generate a comprehensive compliance report."""
-        report = []
-        report.append("=" * 60)
-        report.append("STATIC ANALYSIS COMPLIANCE REPORT")
-        report.append("=" * 60)
-        report.append("")
-        
+        report: List[str] = [
+            "=" * 60,
+            "STATIC ANALYSIS COMPLIANCE REPORT",
+            "=" * 60,
+            "",
+        ]
         total_violations = sum(len(tool_results) for tool_results in results.values())
         report.append(f"Total Violations Found: {total_violations}")
         report.append("")
-        
-        # Summary by tool
         report.append("VIOLATIONS BY TOOL:")
         report.append("-" * 25)
         for tool_name, tool_results in results.items():
             report.append(f"{tool_name}: {len(tool_results)} violations")
         report.append("")
-        
-        # Summary by category
-        category_counts = {}
+
+        category_counts: Dict[str, int] = {}
         for tool_results in results.values():
             for result in tool_results:
-                category = result.category
-                category_counts[category] = category_counts.get(category, 0) + 1
-        
+                category_counts[result.category] = category_counts.get(result.category, 0) + 1
+
         report.append("VIOLATIONS BY CATEGORY:")
         report.append("-" * 25)
         for category, count in sorted(category_counts.items()):
             report.append(f"{category}: {count} violations")
         report.append("")
-        
-        # Detailed violations
+
         if total_violations > 0:
             report.append("DETAILED VIOLATIONS:")
             report.append("-" * 25)
-            
             for tool_name, tool_results in results.items():
-                if tool_results:
-                    report.append(f"\n{tool_name.upper()} VIOLATIONS:")
-                    for i, result in enumerate(tool_results, 1):
-                        report.append(f"  {i}. Line {result.line_number}: {result.message}")
-                        report.append(f"     Category: {result.category}")
-                        report.append(f"     Severity: {result.severity}")
-                        report.append(f"     Confidence: {result.confidence:.2f}")
-                        report.append("")
+                if not tool_results:
+                    continue
+                report.append(f"\n{tool_name.upper()} VIOLATIONS:")
+                for i, result in enumerate(tool_results, 1):
+                    report.append(f"  {i}. Line {result.line_number}: {result.message}")
+                    report.append(f"     Category: {result.category}")
+                    report.append(f"     Severity: {result.severity}")
+                    report.append(f"     Confidence: {result.confidence:.2f}")
+                    report.append("")
         else:
-            report.append("No violations detected!")
+            report.append("No violations detected (or no tools available).")
             report.append("")
-        
         return "\n".join(report)
-    
+
     def export_results_json(self, results: Dict[str, List[StaticAnalysisResult]]) -> str:
-        """Export results in JSON format for ML training."""
+        file_path = ""
+        for tool_results in results.values():
+            if tool_results:
+                file_path = tool_results[0].file_path
+                break
         export_data = {
-            'file_path': list(results.values())[0][0].file_path if any(results.values()) else '',
-            'analysis_timestamp': str(Path().absolute()),
-            'tools_used': list(results.keys()),
-            'total_violations': sum(len(tool_results) for tool_results in results.values()),
-            'results_by_tool': {}
+            "file_path": file_path,
+            "tools_used": list(results.keys()),
+            "total_violations": sum(len(v) for v in results.values()),
+            "results_by_tool": {
+                tool_name: [r.to_dict() for r in tool_results]
+                for tool_name, tool_results in results.items()
+            },
         }
-        
-        for tool_name, tool_results in results.items():
-            export_data['results_by_tool'][tool_name] = [
-                {
-                    'line_number': result.line_number,
-                    'severity': result.severity,
-                    'message': result.message,
-                    'rule_id': result.rule_id,
-                    'category': result.category,
-                    'confidence': result.confidence
-                }
-                for result in tool_results
-            ]
-        
         return json.dumps(export_data, indent=2)
 
-def main():
-    """Main function for command-line usage."""
-    import argparse
-    
-    parser = argparse.ArgumentParser(description='Run static analysis tools for NASA compliance')
-    parser.add_argument('--file', required=True, help='C file to analyze')
-    parser.add_argument('--output', help='Output file for report')
-    parser.add_argument('--json', action='store_true', help='Export results in JSON format')
-    parser.add_argument('--config', default='./static_analysis_config.json', help='Configuration file')
-    
-    args = parser.parse_args()
-    
-    # Load configuration
-    config = {}
-    if os.path.exists(args.config):
-        with open(args.config, 'r') as f:
-            config = json.load(f)
-    
-    # Initialize integrator
-    integrator = StaticAnalysisIntegrator(config)
-    
-    # Run analysis
-    results = integrator.run_all_tools(args.file)
-    
-    # Generate report
-    report = integrator.generate_compliance_report(results)
-    
-    # Output results
-    if args.json:
-        json_output = integrator.export_results_json(results)
-        if args.output:
-            with open(args.output, 'w') as f:
-                f.write(json_output)
-        else:
-            print(json_output)
-    else:
-        if args.output:
-            with open(args.output, 'w') as f:
-                f.write(report)
-        else:
-            print(report)
 
-if __name__ == '__main__':
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run static analysis tools for NASA compliance")
+    parser.add_argument("--file", required=True, help="C file to analyze")
+    parser.add_argument("--output", help="Output file for report")
+    parser.add_argument("--json", action="store_true", help="Export results in JSON format")
+    parser.add_argument("--config", default="./static_analysis_config.json", help="Configuration file")
+    args = parser.parse_args()
+
+    config: Dict[str, Any] = {}
+    if os.path.exists(args.config):
+        with open(args.config, "r", encoding="utf-8") as handle:
+            config = json.load(handle)
+
+    integrator = StaticAnalysisIntegrator(config)
+    results = integrator.run_all_tools(args.file)
+    payload = (
+        integrator.export_results_json(results)
+        if args.json
+        else integrator.generate_compliance_report(results)
+    )
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+    else:
+        print(payload)
+
+
+if __name__ == "__main__":
     main()

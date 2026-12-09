@@ -31,6 +31,7 @@ Quick links
 * `docs/README.rst <docs/README.rst>`_ — Deployment, API, coverage
 * `training_data/README.rst <training_data/README.rst>`_ — Labeled C examples
 * `tools/README.rst <tools/README.rst>`_ — Checkers and generators
+* `third_party/README.rst <third_party/README.rst>`_ — Cobra (NASA/JPL-origin P10/JPL)
 * `ml_models/README.rst <ml_models/README.rst>`_ — Train / evaluate scripts
 
 **Most-used entry documents**
@@ -46,7 +47,8 @@ Quick links
   `Style & formatting <asm/style_formatting.md>`_ ·
   `C→Asm mapping <asm/c_to_asm_mapping.md>`_ ·
   `Checklist <asm/compliance_checklist.md>`_
-* Ops: `Deployment guide <docs/deployment_guide.md>`_ ·
+* Ops: `Current system state <docs/current_system_state.md>`_ ·
+  `Deployment guide <docs/deployment_guide.md>`_ ·
   `API reference <docs/api_reference.md>`_
 
 Current repository status
@@ -61,8 +63,10 @@ C rule corpus        **Complete for this pack** — Power of 10, style, MISRA/JP
                      standards (`C/README.rst <C/README.rst>`_)
 C training data      **Available** — 7 compliant + 4 non-compliant labeled JSON
                      examples (`training_data/README.rst <training_data/README.rst>`_)
-Tooling / ML         **Available** — compliance checker, data generator, static
-                     analysis hooks, train/eval scripts
+Tooling / ML         **Available** — ``tools/nasa_check.py`` covers **C** (Cobra
+                     P10/JPL), **Rust** and **Asm** (peer P10 intent engines);
+                     plus heuristics, data generator, static-analysis hooks,
+                     train/eval scripts
 Docs                 **Available** — deployment, API, benchmarks, coverage notes
 Rust peer standard   **Established** — architecture, style/writing, readability,
                      toolchain, testing, mapping, checklist; accuracy pass done
@@ -92,29 +96,52 @@ Repository layout
     ├── asm/                    # NASA-aligned Assembly standard + README.rst
     ├── docs/                   # Project documentation + README.rst
     ├── training_data/          # Labeled C examples + README.rst
-    ├── tools/                  # Utilities + README.rst
+    ├── tools/                  # nasa_check, peers, heuristics + README.rst
+    ├── third_party/            # Cobra submodule + README.rst
     └── ml_models/              # Training / evaluation + README.rst
 
 ``C/``, ``rust/``, and ``asm/`` are **siblings**. Neither Rust nor Assembly
 is nested under ``C/``.
 
+Mechanical checking (current)
+-----------------------------
+
+================== ============================================================
+Language           Engine
+================== ============================================================
+**C**              **Cobra** (``third_party/cobra``) via ``tools/nasa_check.py``
+**Rust**           Peer P10 intent engine (``tools/checkers/rust_p10.py``)
+**Assembly**       Peer P10 intent engine (``tools/checkers/asm_p10.py``)
+================== ============================================================
+
+.. code-block:: bash
+
+   git submodule update --init --recursive third_party/cobra
+   tools/setup_cobra.sh
+   tools/nasa_check.py path/to/file.c path/to/file.rs path/to/leaf.S
+
+Full explanation: `docs/current_system_state.md <docs/current_system_state.md>`_.
+There is no NASA.gov “compliance checker” binary; Cobra is the JPL-origin open
+tool for C P10/JPL rules.
+
 Getting started
 ---------------
 
-1. **C standards** — `C/README.rst <C/README.rst>`_, then
+1. **Current state** — `docs/current_system_state.md <docs/current_system_state.md>`_.
+2. **C standards** — `C/README.rst <C/README.rst>`_, then
    `power_of_10.md <C/power_of_10.md>`_ and
    `style_guide.md <C/style_guide.md>`_.
-2. **Rust (same safety intent)** — `rust/README.rst <rust/README.rst>`_, then
+3. **Rust (same safety intent)** — `rust/README.rst <rust/README.rst>`_, then
    `architecture.md <rust/architecture.md>`_ and
    `style_formatting.md <rust/style_formatting.md>`_.
-3. **Assembly (boot/ISR/leaves)** — `asm/README.rst <asm/README.rst>`_, then
+4. **Assembly (boot/ISR/leaves)** — `asm/README.rst <asm/README.rst>`_, then
    `architecture.md <asm/architecture.md>`_ and
    `style_formatting.md <asm/style_formatting.md>`_. Prefer C/Rust for
    application logic; keep asm minimal.
-4. **Examples** — `training_data/README.rst <training_data/README.rst>`_.
-5. **Automation** — `tools/README.rst <tools/README.rst>`_ and
-   `ml_models/README.rst <ml_models/README.rst>`_.
-6. **Deploy / API** — `docs/README.rst <docs/README.rst>`_.
+5. **Run checkers** — `tools/README.rst <tools/README.rst>`_ (``nasa_check.py``).
+6. **Examples** — `training_data/README.rst <training_data/README.rst>`_.
+7. **Optional ML** — `ml_models/README.rst <ml_models/README.rst>`_ (checker-first).
+8. **Deploy / API** — `docs/README.rst <docs/README.rst>`_.
 
 Catalog — NASA C rules (``C/``)
 ----------------------------------
@@ -169,6 +196,7 @@ Catalog — documentation (``docs/``)
 
 Full index: `docs/README.rst <docs/README.rst>`_
 
+* `current_system_state.md <docs/current_system_state.md>`_ — **detailed current state**
 * `deployment_guide.md <docs/deployment_guide.md>`_
 * `api_reference.md <docs/api_reference.md>`_
 * `performance_benchmarks.md <docs/performance_benchmarks.md>`_
@@ -192,17 +220,29 @@ Catalog — tools (``tools/``)
 
 Full index: `tools/README.rst <tools/README.rst>`_
 
-* `requirements.txt <tools/requirements.txt>`_
-* `compliance_checker.py <tools/compliance_checker.py>`_
-* `generate_training_data.py <tools/generate_training_data.py>`_
-* `test_compliance_system.py <tools/test_compliance_system.py>`_
+* `nasa_check.py <tools/nasa_check.py>`_ — Unified C / Rust / Asm runner
+* `setup_cobra.sh <tools/setup_cobra.sh>`_ · `cobra_check.py <tools/cobra_check.py>`_
+* `checkers/` — ``c_cobra``, ``rust_p10``, ``asm_p10``, ``common``
+* `fixtures/` — Good/bad C, Rust, Asm samples
+* `compliance_checker.py <tools/compliance_checker.py>`_ — Local C heuristics
 * `static_analysis_integration.py <tools/static_analysis_integration.py>`_
+* `test_compliance_system.py <tools/test_compliance_system.py>`_
+* `generate_training_data.py <tools/generate_training_data.py>`_
+* `requirements.txt <tools/requirements.txt>`_
+
+Catalog — third party (``third_party/``)
+---------------------------------------
+
+Full index: `third_party/README.rst <third_party/README.rst>`_
+
+* `cobra/` — Git submodule: https://github.com/nimble-code/Cobra (P10/JPL rules)
 
 Catalog — ML models (``ml_models/``)
 -----------------------------------
 
 Full index: `ml_models/README.rst <ml_models/README.rst>`_
 
+* `compliance_model.py <ml_models/compliance_model.py>`_
 * `requirements.txt <ml_models/requirements.txt>`_
 * `training_config.json <ml_models/training_config.json>`_
 * `train_compliance_model.py <ml_models/train_compliance_model.py>`_
@@ -216,8 +256,10 @@ Design principles (short)
 * **Peers, not nesting** — ``C/``, ``rust/``, and ``asm/`` on equal footing.
 * **Right layer** — application logic in C/Rust; asm only for boot, vectors,
   barriers, ISR glue, and justified leaves.
+* **Cobra for C; peers for Rust/Asm** — one CLI (``nasa_check``), honest engines.
 * **Honest gaps** — Rust backlog in `review_gaps.md <rust/review_gaps.md>`_;
-  asm training samples not yet in ``training_data/``.
+  asm/Rust training samples not yet in ``training_data/``; no DO-178C credit
+  by language or tool choice alone.
 * **RST as the map** — Markdown/TXT hold detail; ``README.rst`` files are the
   cross-linked table of contents for GitHub.
 

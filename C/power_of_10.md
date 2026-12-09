@@ -225,6 +225,21 @@ For systems implemented in **Rust** that must preserve the same safety intent as
 
 For **assembly** (boot, vectors, ISR glue, barriers, rare leaves), see the peer Assembly standard in [`../asm/README.rst`](../asm/README.rst)—especially [`../asm/architecture.md`](../asm/architecture.md) and [`../asm/c_to_asm_mapping.md`](../asm/c_to_asm_mapping.md). Assembly has no type system to lean on; Power of 10 bounds, static stacks, and single-epilogue discipline are mandatory.
 
+## Mechanical checking (this repository)
+
+| Language | Engine |
+|----------|--------|
+| **C** | **Cobra** (`-f p10` / `-f jpl`) — NASA/JPL-origin; via `tools/nasa_check.py` |
+| **Rust** | Peer engine `tools/checkers/rust_p10.py` (Cobra has no Rust P10 library) |
+| **Asm** | Peer engine `tools/checkers/asm_p10.py` (Cobra has no Asm P10 library) |
+
+```bash
+tools/setup_cobra.sh
+tools/nasa_check.py file.c file.rs leaf.S
+```
+
+Details: [`../docs/current_system_state.md`](../docs/current_system_state.md), [`../third_party/README.rst`](../third_party/README.rst). Local Python heuristics in `tools/compliance_checker.py` are secondary to Cobra for C.
+
 ## ML Training Considerations
 
 ### Rule Violation Patterns

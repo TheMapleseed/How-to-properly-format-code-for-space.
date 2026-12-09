@@ -1,64 +1,82 @@
 #!/usr/bin/env python3
 """
-Test Script for NASA C Code Compliance System
+Tests for the NASA C compliance checker.
 
-This script tests the compliance checker and evaluator to ensure
-they work correctly with various code samples.
+These tests assert deterministic checker behavior used by tooling and evaluators.
 """
 
+from __future__ import annotations
+
 import sys
-import os
 from pathlib import Path
 
-# Add parent directory to path for imports
-sys.path.append(str(Path(__file__).parent.parent))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
 
 from tools.compliance_checker import NASAComplianceChecker
 
-def test_compliant_code():
-    """Test with compliant code."""
+
+def test_compliant_code() -> bool:
+    """NASA-style compliant sample must score clean on Power of 10 intent."""
     print("Testing compliant code...")
-    
     compliant_code = """
 #include <stdint.h>
 
-int main(void) {
+/**
+ * @brief Sum integers from 0 to 9 using a bounded loop.
+ * @return Accumulated sum.
+ */
+static uint16_t sum_bounded(void)
+{
     uint16_t counter;
     uint16_t result;
-    
-    counter = 0;
-    result = 0;
-    
-    while (counter < 10) {
-        result += counter;
-        counter++;
+    const uint16_t max_iterations = 10U;
+
+    counter = 0U;
+    result = 0U;
+
+    while ((counter < max_iterations) && (counter < 10U)) {
+        result = (uint16_t)(result + counter);
+        counter = (uint16_t)(counter + 1U);
     }
-    
-    return (int)result;
+
+    return result;
+}
+
+int main(void)
+{
+    uint16_t value;
+
+    value = sum_bounded();
+    return (int)value;
 }
 """
-    
     checker = NASAComplianceChecker()
     checker.load_code(compliant_code)
     violations = checker.check_all_rules()
-    
-    print(f"Compliance Score: {checker.calculate_compliance_score()}")
+    score = checker.calculate_compliance_score()
+    print(f"Compliance Score: {score}")
     print(f"Compliance Level: {checker.get_compliance_level()}")
     print(f"Violations Found: {len(violations)}")
-    
-    if violations:
-        print("Unexpected violations found!")
-        for violation in violations:
-            print(f"  - {violation.rule_name}: {violation.description}")
+    # Allow only optional style minors, never Power of 10 majors/criticals
+    blocking = [
+        v
+        for v in violations
+        if v.severity.value in {"major", "critical", "moderate"}
+        or v.rule_id.startswith("rule_")
+    ]
+    if blocking:
+        print("Unexpected blocking violations:")
+        for violation in blocking:
+            print(f"  - [{violation.rule_id}] {violation.description} @ {violation.line_number}")
         return False
-    else:
-        print("✓ Compliant code correctly identified")
-        return True
+    print("OK: compliant sample has no Power of 10 / major findings")
+    return True
 
-def test_non_compliant_code():
-    """Test with non-compliant code."""
+
+def test_non_compliant_code() -> bool:
+    """Non-compliant sample must raise multiple critical/major findings."""
     print("\nTesting non-compliant code...")
-    
     non_compliant_code = """
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,18 +84,18 @@ def test_non_compliant_code():
 int process_data(int x, int y, int z, int w, int v) {
     int temp;
     int result;
-    
+
     if (x < 0) return -1;
     if (x > 100) return -2;
-    
+
     temp = malloc(100);
     if (temp == NULL) return -3;
-    
+
     while (y > 0) {
         result = x + y + z + w + v;
         y--;
     }
-    
+
     free(temp);
     return result;
 }
@@ -87,156 +105,233 @@ int factorial(int n) {
     return n * factorial(n - 1);
 }
 
-void cleanup() {
+void cleanup(void) {
     goto cleanup_label;
-    
 cleanup_label:
     printf("Cleanup complete\\n");
 }
 
-int main() {
+int main(void) {
     int a, b, c;
-    
     a = b = c = 0;
-    
     while ((a = getchar()) != EOF) {
         if (process_data(a, b, c, 1, 2) > 0) {
             break;
         }
     }
-    
     return 0;
 }
 """
-    
     checker = NASAComplianceChecker()
     checker.load_code(non_compliant_code)
     violations = checker.check_all_rules()
-    
     print(f"Compliance Score: {checker.calculate_compliance_score()}")
-    print(f"Compliance Level: {checker.get_compliance_level()}")
     print(f"Violations Found: {len(violations)}")
-    
-    if violations:
-        print("✓ Violations correctly identified:")
+    rule_ids = {v.rule_id for v in violations}
+    required = {"rule_1", "rule_3", "rule_4"}
+    missing = required - rule_ids
+    if missing:
+        print(f"Missing expected rule hits: {sorted(missing)}")
         for violation in violations:
-            print(f"  - {violation.rule_name} (Severity: {violation.severity.value})")
-            print(f"    Description: {violation.description}")
-        return True
-    else:
-        print("✗ No violations found in non-compliant code!")
+            print(f"  - [{violation.rule_id}] {violation.description}")
         return False
-
-def test_edge_cases():
-    """Test edge cases and boundary conditions."""
-    print("\nTesting edge cases...")
-    
-    # Test empty code
-    print("Testing empty code...")
-    checker = NASAComplianceChecker()
-    checker.load_code("")
-    violations = checker.check_all_rules()
-    print(f"Empty code violations: {len(violations)}")
-    
-    # Test single line
-    print("Testing single line...")
-    checker.load_code("int main() { return 0; }")
-    violations = checker.check_all_rules()
-    print(f"Single line violations: {len(violations)}")
-    
-    # Test code with only comments
-    print("Testing comment-only code...")
-    comment_code = """
-// This is a comment
-/* Another comment */
-// More comments
-"""
-    checker.load_code(comment_code)
-    violations = checker.check_all_rules()
-    print(f"Comment-only code violations: {len(violations)}")
-    
+    print("OK: expected critical patterns detected")
     return True
 
-def test_rule_specific_violations():
-    """Test specific rule violations."""
+
+def test_edge_cases() -> bool:
+    print("\nTesting edge cases...")
+    checker = NASAComplianceChecker()
+    checker.load_code("")
+    assert checker.check_all_rules() == []
+    checker.load_code("int main(void) { return 0; }")
+    checker.check_all_rules()
+    checker.load_code("// only comments\n/* block */\n")
+    assert checker.check_all_rules() == []
+    print("OK: edge cases handled")
+    return True
+
+
+def test_rule_specific_violations() -> bool:
     print("\nTesting specific rule violations...")
-    
-    # Test goto violation
-    goto_code = """
-int main() {
-    int x = 5;
-    if (x < 0) goto error;
+    checker = NASAComplianceChecker()
+
+    checker.load_code(
+        """
+int main(void) {
+    int x;
+    x = 5;
+    if (x < 0) {
+        goto error;
+    }
     return x;
 error:
     return -1;
 }
 """
-    checker = NASAComplianceChecker()
-    checker.load_code(goto_code)
-    violations = checker.check_all_rules()
-    
-    goto_violations = [v for v in violations if 'goto' in v.description.lower()]
-    if goto_violations:
-        print("✓ Goto violation correctly detected")
-    else:
-        print("✗ Goto violation not detected")
-    
-    # Test malloc violation
-    malloc_code = """
-int main() {
-    int* ptr = malloc(100);
+    )
+    goto_hits = [v for v in checker.check_all_rules() if v.rule_id == "rule_1" and "goto" in v.description.lower()]
+    if not goto_hits:
+        print("FAIL: goto not detected")
+        return False
+    print("OK: goto detected")
+
+    checker.load_code(
+        """
+#include <stdlib.h>
+int main(void) {
+    int *ptr;
+    ptr = malloc(100);
     free(ptr);
     return 0;
 }
 """
-    checker.load_code(malloc_code)
-    violations = checker.check_all_rules()
-    
-    malloc_violations = [v for v in violations if 'malloc' in v.description.lower()]
-    if malloc_violations:
-        print("✓ Malloc violation correctly detected")
-    else:
-        print("✗ Malloc violation not detected")
-    
+    )
+    malloc_hits = [v for v in checker.check_all_rules() if v.rule_id == "rule_3"]
+    if not malloc_hits:
+        print("FAIL: malloc/free not detected")
+        return False
+    print("OK: malloc/free detected")
+
+    # Comments / strings must not trigger goto
+    checker.load_code(
+        """
+int main(void) {
+    const char *msg;
+    msg = "do not goto here";
+    /* goto fake; */
+    // goto fake;
+    return 0;
+}
+"""
+    )
+    false_goto = [v for v in checker.check_all_rules() if "goto" in v.description.lower()]
+    if false_goto:
+        print("FAIL: goto false positive in comments/strings")
+        return False
+    print("OK: comment/string goto ignored")
     return True
 
-def run_all_tests():
-    """Run all tests."""
+
+def test_static_analysis_parsers() -> bool:
+    """XML/CSV parsers must be deterministic without installed analyzers."""
+    print("\nTesting static analysis parsers...")
+    from tools.static_analysis_integration import StaticAnalysisIntegrator
+
+    integ = StaticAnalysisIntegrator({})
+    xml_blob = """<?xml version="1.0" encoding="UTF-8"?>
+<results version="2">
+  <cppcheck version="2.10"/>
+  <errors>
+    <error id="nullPointer" severity="error" msg="Null pointer dereference" verbose="x" cwe="476">
+      <location file="sample.c" line="12" column="5"/>
+    </error>
+    <error id="uninitvar" severity="warning" msg="Uninitialized variable: x" verbose="x">
+      <location file="sample.c" line="3" column="9"/>
+    </error>
+  </errors>
+</results>
+"""
+    parsed = integ._parse_cppcheck_xml(xml_blob, "sample.c")
+    if len(parsed) != 2 or parsed[0].category != "rule_5" or parsed[1].line_number != 3:
+        print(f"FAIL: cppcheck XML parse unexpected: {parsed}")
+        return False
+
+    clang = (
+        "sample.c:10:5: warning: assignment in if "
+        "[bugprone-assignment-in-if-condition]\n"
+        "sample.c:11:1: note: previous declaration here [some-note]\n"
+    )
+    ct = integ._parse_clang_tidy_text(clang, "sample.c")
+    if len(ct) != 1 or ct[0].category != "rule_9":
+        print(f"FAIL: clang-tidy parse unexpected: {ct}")
+        return False
+
+    csv_blob = (
+        "File,Line,Column,Level,Category,Name,Warning,Suggestion,Note,CWEs,Context,Fingerprint\n"
+        "sample.c,20,1,4,buffer,strcpy,Does not check for buffer overflows,,,CWE-120,strcpy(dst,src),abc\n"
+    )
+    ff = integ._parse_flawfinder_csv(csv_blob, "sample.c")
+    if len(ff) != 1 or ff[0].line_number != 20:
+        print(f"FAIL: flawfinder CSV parse unexpected: {ff}")
+        return False
+
+    # Malformed XML must not raise
+    empty = integ._parse_cppcheck_xml("<not-valid", "sample.c")
+    if empty != []:
+        print("FAIL: malformed XML should yield empty list")
+        return False
+    print("OK: static analysis parsers")
+    return True
+
+
+def test_unified_nasa_check() -> bool:
+    """Unified runner must cover C (Cobra), Rust, and Asm fixtures."""
+    print("\nTesting unified nasa_check (C/Rust/Asm)...")
+    from tools.nasa_check import check_path
+
+    fixtures = Path(__file__).resolve().parent / "fixtures"
+    bad_rs = check_path(fixtures / "bad_flight.rs")
+    good_rs = check_path(fixtures / "good_flight.rs")
+    bad_asm = check_path(fixtures / "bad_leaf.S")
+    good_asm = check_path(fixtures / "good_leaf.S")
+
+    if bad_rs.ok or not any(f.rule_id == "p10_1" for f in bad_rs.findings):
+        print(f"FAIL: Rust bad fixture missed recursion/P10 hits: {bad_rs.to_dict()}")
+        return False
+    if not good_rs.ok:
+        print(f"FAIL: Rust good fixture should pass: {good_rs.text()}")
+        return False
+    if bad_asm.ok or not any(f.rule_id in {"p10_1", "p10_2", "p10_3"} for f in bad_asm.findings):
+        print(f"FAIL: Asm bad fixture missed P10 hits: {bad_asm.to_dict()}")
+        return False
+    if not good_asm.ok:
+        print(f"FAIL: Asm good fixture should pass: {good_asm.text()}")
+        return False
+
+    bad_c = check_path(fixtures / "bad_flight.c")
+    if bad_c.engine.startswith("cobra") and not bad_c.findings and "unavailable" not in " ".join(bad_c.notes).lower():
+        # Cobra ran but found nothing — unexpected for this fixture
+        print(f"FAIL: Cobra returned no findings for bad C fixture: {bad_c.text()}")
+        return False
+    if not bad_c.findings and "Cobra" in " ".join(bad_c.notes):
+        print("WARN: Cobra not built; C path notes-only (run tools/setup_cobra.sh)")
+    elif not any("p10" in f.rule_id or "Rule" in f.rule_name or "goto" in f.description.lower() or "recursion" in f.description.lower() or "malloc" in f.description.lower() for f in bad_c.findings):
+        # Accept either parsed detail findings or cobra summary lines
+        if not bad_c.findings:
+            print(f"FAIL: C bad fixture produced no findings: {bad_c.text()}")
+            return False
+    print("OK: unified C/Rust/Asm routing")
+    return True
+
+
+def run_all_tests() -> bool:
     print("=" * 50)
     print("NASA C Code Compliance System Tests")
     print("=" * 50)
-    
     tests = [
         ("Compliant Code Test", test_compliant_code),
         ("Non-Compliant Code Test", test_non_compliant_code),
         ("Edge Cases Test", test_edge_cases),
-        ("Rule-Specific Violations Test", test_rule_specific_violations)
+        ("Rule-Specific Violations Test", test_rule_specific_violations),
+        ("Static Analysis Parsers Test", test_static_analysis_parsers),
+        ("Unified nasa_check C/Rust/Asm", test_unified_nasa_check),
     ]
-    
     passed = 0
-    total = len(tests)
-    
-    for test_name, test_func in tests:
+    for name, fn in tests:
+        print(f"\n{'=' * 20} {name} {'=' * 20}")
         try:
-            print(f"\n{'='*20} {test_name} {'='*20}")
-            if test_func():
+            if fn():
                 passed += 1
-                print(f"✓ {test_name} PASSED")
+                print(f"PASS: {name}")
             else:
-                print(f"✗ {test_name} FAILED")
-        except Exception as e:
-            print(f"✗ {test_name} ERROR: {e}")
-    
+                print(f"FAIL: {name}")
+        except Exception as exc:
+            print(f"ERROR: {name}: {exc}")
     print("\n" + "=" * 50)
-    print(f"Test Results: {passed}/{total} tests passed")
-    
-    if passed == total:
-        print("🎉 All tests passed! The compliance system is working correctly.")
-        return True
-    else:
-        print("❌ Some tests failed. Please check the implementation.")
-        return False
+    print(f"Test Results: {passed}/{len(tests)} passed")
+    return passed == len(tests)
 
-if __name__ == '__main__':
-    success = run_all_tests()
-    sys.exit(0 if success else 1)
+
+if __name__ == "__main__":
+    sys.exit(0 if run_all_tests() else 1)

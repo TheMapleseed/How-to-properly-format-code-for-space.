@@ -20,10 +20,11 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, accuracy_score
 from sklearn.feature_extraction.text import TfidfVectorizer
 import torch
-from torch import nn
 from torch.utils.data import Dataset, DataLoader
-from transformers import AutoTokenizer, AutoModel
+from transformers import AutoTokenizer
 import click
+
+from compliance_model import ComplianceClassifier
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -74,26 +75,6 @@ class NASACodeDataset(Dataset):
             'non_compliant': 4
         }
         return level_mapping.get(level, 0)
-
-class ComplianceClassifier(nn.Module):
-    """Neural network classifier for NASA C code compliance."""
-    
-    def __init__(self, model_name: str, num_classes: int = 5):
-        super().__init__()
-        self.encoder = AutoModel.from_pretrained(model_name)
-        self.dropout = nn.Dropout(0.1)
-        self.classifier = nn.Linear(self.encoder.config.hidden_size, num_classes)
-        self.regressor = nn.Linear(self.encoder.config.hidden_size, 1)
-        
-    def forward(self, input_ids, attention_mask):
-        outputs = self.encoder(input_ids=input_ids, attention_mask=attention_mask)
-        pooled_output = outputs.pooler_output
-        pooled_output = self.dropout(pooled_output)
-        
-        classification_logits = self.classifier(pooled_output)
-        regression_score = self.regressor(pooled_output)
-        
-        return classification_logits, regression_score
 
 class ComplianceTrainer:
     """Main trainer class for NASA C compliance models."""

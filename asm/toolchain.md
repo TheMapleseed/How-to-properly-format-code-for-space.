@@ -6,6 +6,14 @@ Peer to [`../C/compiler_specific_guidelines.md`](../C/compiler_specific_guidelin
 
 Index: [`README.rst`](README.rst).
 
+**Repository mechanical check (P10 intent):**
+
+```bash
+tools/nasa_check.py path/to/leaf.S
+```
+
+That uses the **Asm peer engine** (`tools/checkers/asm_p10.py`), not Cobra. Treat hits as review gates and confirm on listings/maps. See [`../docs/current_system_state.md`](../docs/current_system_state.md).
+
 ---
 
 ## 1. Pin the toolchain
