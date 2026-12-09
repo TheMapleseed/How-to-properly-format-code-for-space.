@@ -438,3 +438,7 @@ def calculate_compliance_score(code_analysis):
 3. **AST Analysis**: Parse code and analyze structure
 4. **Rule Validation**: Apply each rule systematically
 5. **Score Calculation**: Compute overall compliance score
+
+## Rust NASA-Equivalent Checklist
+
+When evaluating Rust flight software against NASA C safety intent, use the full checklist in [`rust_nasa_architecture.md`](rust_nasa_architecture.md) (edition 2024, `no_std`/no-alloc, bounded loops, denied panics/`unwrap`, inventoried `unsafe`, static pools, ≤2 API parameters).

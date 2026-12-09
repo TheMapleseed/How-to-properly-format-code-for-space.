@@ -24,7 +24,8 @@ nasaC/
 │   ├── enhanced_code_readability.md  # Enhanced code readability
 │   ├── compiler_specific_guidelines.md # Compiler-specific issues & portability
 │   ├── aerospace_environmental_guidelines.md # Aerospace environmental factors
-│   └── industry_standards_integration.md # Industry standards integration
+│   ├── industry_standards_integration.md # Industry standards integration
+│   └── rust_nasa_architecture.md     # Rust architecture for NASA C-equivalent safety
 ├── training_data/                     # ML training dataset
 │   ├── compliant_examples/           # Examples of compliant code (7 samples)
 │   │   ├── example_001.json         # Basic NASA compliance
@@ -72,6 +73,7 @@ This guide serves as a training dataset for machine learning models to learn:
 - **Enhanced Testing**: Off-nominal testing, software reliability, fault injection
 - **Concurrency Support**: Multi-threaded applications, thread safety, deadlock prevention
 - **Code Readability**: Maintainability, modular design, comprehensive documentation
+- **Rust Safety Architecture**: How to structure Rust to match NASA C Power of 10 and flight-software discipline
 - **Architecture-Agnostic Design**: ARM, PowerPC, x86, RISC-V with specific optimizations
 - **Advanced Memory Management**: Static pools, cache operations, bounds checking
 - **Endianness Support**: Little-endian and big-endian handling across architectures
@@ -486,6 +488,7 @@ nasa_result_t nasa_initialize_sensor(uint32_t sensor_id) {
 - **Compiler-Specific Guidelines** (GCC, Clang, MSVC compatibility, security hardening, encryption, MFA, access control, sanitizers)
 - **Aerospace Environmental Guidelines** (radiation hardening, space environment, thermal management, vibration, EMI/EMC)
 - **Industry Standards Integration** (DO-178C, DO-254, ARP4754A, ECSS, ISO 26262, IEC 61508, FAA compliance)
+- **Rust NASA Architecture** (Power of 10 mapping, `no_std`/no-alloc flight crates, panic=abort, quarantined `unsafe`, bounded loops/resources)
 
 ## 🎯 **Final Completion Status: 100% COMPLETE**
 
