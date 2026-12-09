@@ -23,5 +23,5 @@ Related sections
 
 * `Training data <../training_data/README.rst>`_
 * `ML models <../ml_models/README.rst>`_
-* `NASA C rules <../rules/README.rst>`_
+* `NASA C rules <../c-rules/README.rst>`_
 * `Documentation <../docs/README.rst>`_

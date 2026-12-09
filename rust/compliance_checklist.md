@@ -2,7 +2,7 @@
 
 ## Overview
 
-Use this checklist to audit Rust flight software against the NASA-aligned Rust standard in [`rust/`](README.rst) (peer to `rules/`). It parallels [`../rules/compliance_checklist.md`](../rules/compliance_checklist.md) for C, with Rust-specific writing and architecture items.
+Use this checklist to audit Rust flight software against the NASA-aligned Rust standard in [`rust/`](README.rst) (peer to `c-rules/`). It parallels [`../c-rules/compliance_checklist.md`](../c-rules/compliance_checklist.md) for C, with Rust-specific writing and architecture items.
 
 Mark each item only when evidence exists (code, CI log, review record).
 

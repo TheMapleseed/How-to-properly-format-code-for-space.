@@ -221,7 +221,9 @@ c = 0;
 
 ## Rust Mapping
 
-For systems implemented in Rust that must preserve the same safety intent as these rules (bounded control flow and memory, explicit faults, analyzable structure, and NASA-grade formatting/writing), see the peer Rust standard in [`../rust/README.rst`](../rust/README.rst)—especially [`../rust/architecture.md`](../rust/architecture.md) and [`../rust/style_formatting.md`](../rust/style_formatting.md). Rust’s borrow checker does not replace Power of 10 discipline; flight crates still require `no_std`/no-alloc design, bounded loops, `panic = "abort"`, quarantined `unsafe`, and NASA-descriptive naming/docs.
+For systems implemented in **Rust** that must preserve the same safety intent as these rules (bounded control flow and memory, explicit faults, analyzable structure, and NASA-grade formatting/writing), see the peer Rust standard in [`../rust/README.rst`](../rust/README.rst)—especially [`../rust/architecture.md`](../rust/architecture.md) and [`../rust/style_formatting.md`](../rust/style_formatting.md). Rust’s borrow checker does not replace Power of 10 discipline; flight crates still require `no_std`/no-alloc design, bounded loops, `panic = "abort"`, quarantined `unsafe`, and NASA-descriptive naming/docs.
+
+For **assembly** (boot, vectors, ISR glue, barriers, rare leaves), see the peer Assembly standard in [`../asm/README.rst`](../asm/README.rst)—especially [`../asm/architecture.md`](../asm/architecture.md) and [`../asm/c_to_asm_mapping.md`](../asm/c_to_asm_mapping.md). Assembly has no type system to lean on; Power of 10 bounds, static stacks, and single-epilogue discipline are mandatory.
 
 ## ML Training Considerations
 

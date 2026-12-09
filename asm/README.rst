@@ -1,0 +1,77 @@
+NASA-Aligned Assembly Standard
+==============================
+
+This directory is the **Assembly** standard for this repository. It is a
+**peer** of `c-rules/ <../c-rules/README.rst>`_ (NASA **C**) and
+`rust/ <../rust/README.rst>`_ (NASA-aligned **Rust**)—same assurance mission,
+separate tree, flat top-level layout.
+
+It defines how assembly must be **structured, written, commented, and
+integrated with C** so low-level flight code preserves the safety intent of
+NASA C (Power of 10 analyzability, bounded time/memory, explicit faults,
+reviewable style).
+
+* Parent index: `repository README <../README.rst>`_
+* C rules index: `c-rules/README.rst <../c-rules/README.rst>`_
+* Rust index: `rust/README.rst <../rust/README.rst>`_
+
+Why assembly needs its own peer tree
+------------------------------------
+
+Flight software still uses assembly for:
+
+* Boot / reset / vector tables
+* Context switch and interrupt prologue/epilogue
+* Privileged register and barrier sequences
+* Cycle-critical leaf routines (with WCET evidence)
+* ABI shims to C (and occasionally Rust)
+
+Assembly has **no** borrow checker and weak type system. NASA C discipline must
+be applied *more* strictly: every branch, loop bound, stack use, and register
+clobber is a review artifact.
+
+Document map
+------------
+
+* `architecture.md <architecture.md>`_ —
+  Role of asm in the flight stack, Power of 10 mapping, stack/ISR/ABI rules,
+  memory map, forbidden patterns.
+* `style_formatting.md <style_formatting.md>`_ —
+  How asm must be **formatted and written** (labels, comments, naming,
+  listing layout) for NASA-grade review.
+* `c_to_asm_mapping.md <c_to_asm_mapping.md>`_ —
+  Side-by-side NASA C rule/style → required assembly form.
+* `toolchain.md <toolchain.md>`_ —
+  Assemblers, listing outputs, link scripts, mixed C/asm builds.
+* `compliance_checklist.md <compliance_checklist.md>`_ —
+  Audit checklist for NASA-aligned assembly.
+
+How to use
+----------
+
+1. Prefer **C (or NASA-aligned Rust)** for application logic; keep asm to the
+   minimum surface justified in the safety case
+   (`architecture.md <architecture.md>`_).
+2. Write every routine to
+   `style_formatting.md <style_formatting.md>`_ and the Power of 10 mapping.
+3. Cross-check with `c_to_asm_mapping.md <c_to_asm_mapping.md>`_ when porting
+   from C patterns or reviewing mixed modules.
+4. Gate releases with
+   `compliance_checklist.md <compliance_checklist.md>`_.
+
+Non-goals
+---------
+
+* Replacing the C corpus with asm-first application code
+* Claiming that hand-tuned asm is automatically WCET-safe without measurement
+* One universal syntax — principles are ISA-agnostic; examples note ARM /
+  RISC-V / PowerPC / x86 differences where needed
+* Self-modifying code, unbounded spin loops, or undocumented privileged ops
+
+Related repository sections
+---------------------------
+
+* `NASA C rules <../c-rules/README.rst>`_
+* `NASA-aligned Rust <../rust/README.rst>`_
+* `Documentation <../docs/README.rst>`_
+* `Training data <../training_data/README.rst>`_

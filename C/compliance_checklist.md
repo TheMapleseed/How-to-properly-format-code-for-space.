@@ -441,7 +441,7 @@ def calculate_compliance_score(code_analysis):
 
 ## Rust NASA-Equivalent Checklist
 
-When evaluating Rust flight software against NASA C safety intent **and** NASA-aligned formatting/writing, use the peer Rust standard (top-level `rust/`, not nested under `rules/`):
+When evaluating **Rust** flight software against NASA C safety intent **and** NASA-aligned formatting/writing, use the peer Rust standard (top-level `rust/`, not nested under `c-rules/`):
 
 - Index: [`../rust/README.rst`](../rust/README.rst)
 - Checklist: [`../rust/compliance_checklist.md`](../rust/compliance_checklist.md)
@@ -449,3 +449,12 @@ When evaluating Rust flight software against NASA C safety intent **and** NASA-a
 - C→Rust map: [`../rust/c_to_rust_mapping.md`](../rust/c_to_rust_mapping.md)
 
 (edition 2024, `no_std`/no-alloc, bounded loops, denied panics/`unwrap`, inventoried `unsafe`, static pools, ≤2 API parameters, rustfmt + NASA-descriptive naming/docs).
+
+When evaluating **assembly** (boot/ISR/leaves) for fitment to the same NASA C intent, use the peer Assembly standard (top-level `asm/`):
+
+- Index: [`../asm/README.rst`](../asm/README.rst)
+- Checklist: [`../asm/compliance_checklist.md`](../asm/compliance_checklist.md)
+- Style/writing: [`../asm/style_formatting.md`](../asm/style_formatting.md)
+- C→Asm map: [`../asm/c_to_asm_mapping.md`](../asm/c_to_asm_mapping.md)
+
+(bounded loops/polls, static stacks, no self-modifying code, ABI-clean exports, routine headers, listings retained).

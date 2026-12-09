@@ -1,8 +1,13 @@
-NASA C Rules and Standards
-==========================
+NASA C Rules and Standards (``c-rules/``)
+========================================
 
-This directory is the **NASA C** compliance corpus for this repository.
-Peer Rust standard: `../rust/README.rst <../rust/README.rst>`_.
+This directory (``c-rules/``) is the **NASA C** compliance corpus for this
+repository.
+Peer standards (same safety intent, separate trees):
+
+* Rust: `../rust/README.rst <../rust/README.rst>`_
+* Assembly: `../asm/README.rst <../asm/README.rst>`_
+
 Repository index: `../README.rst <../README.rst>`_.
 
 Core standards
@@ -54,16 +59,19 @@ Industry integration
 * `industry_standards_integration.md <industry_standards_integration.md>`_ —
   DO-178C, DO-254, ARP4754A, ECSS, ISO 26262, IEC 61508, FAA-oriented notes
 
-Crosswalk to Rust
------------------
+Crosswalk to Rust and Assembly
+------------------------------
 
-When implementing the same safety intent in Rust, start at
-`../rust/README.rst <../rust/README.rst>`_ and use
-`../rust/c_to_rust_mapping.md <../rust/c_to_rust_mapping.md>`_.
+* Rust: `../rust/README.rst <../rust/README.rst>`_ ·
+  `../rust/c_to_rust_mapping.md <../rust/c_to_rust_mapping.md>`_
+* Assembly (boot/ISR/leaves): `../asm/README.rst <../asm/README.rst>`_ ·
+  `../asm/c_to_asm_mapping.md <../asm/c_to_asm_mapping.md>`_
 
 Related repository sections
 ---------------------------
 
+* `NASA-aligned Rust <../rust/README.rst>`_
+* `NASA-aligned Assembly <../asm/README.rst>`_
 * `Documentation (docs/) <../docs/README.rst>`_
 * `Training data <../training_data/README.rst>`_
 * `Tools <../tools/README.rst>`_

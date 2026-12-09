@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document is part of the standalone **NASA-aligned Rust standard** in [`rust/`](README.rst) (peer to [`rules/`](../rules/power_of_10.md), not nested under it). It describes how **Rust flight software must be architected** to preserve the same safety intent as the NASA C corpus.
+This document is part of the standalone **NASA-aligned Rust standard** in [`rust/`](README.rst) (peer to [`c-rules/`](../c-rules/power_of_10.md), not nested under it). It describes how **Rust flight software must be architected** to preserve the same safety intent as the NASA C corpus.
 
 For **how Rust must be formatted and written** (naming, rustfmt, rustdoc, control style), see [`style_formatting.md`](style_formatting.md), [`readability.md`](readability.md), and the C→Rust crosswalk [`c_to_rust_mapping.md`](c_to_rust_mapping.md). Audit with [`compliance_checklist.md`](compliance_checklist.md). Index: [`README.rst`](README.rst).
 
@@ -28,7 +28,7 @@ Rust’s type system and borrow checker eliminate many defect classes that C mus
 
 **Edition**: All crates use Rust **edition 2024**.
 
-**Related C documents**: [`../rules/power_of_10.md`](../rules/power_of_10.md), [`../rules/architecture_memory_guidelines.md`](../rules/architecture_memory_guidelines.md), [`../rules/error_handling_guidelines.md`](../rules/error_handling_guidelines.md), [`../rules/concurrency_thread_safety.md`](../rules/concurrency_thread_safety.md), [`../rules/real_time_timing_guidelines.md`](../rules/real_time_timing_guidelines.md), [`../rules/resource_management_guidelines.md`](../rules/resource_management_guidelines.md), [`../rules/command_control_guidelines.md`](../rules/command_control_guidelines.md), [`../rules/testing_verification_guidelines.md`](../rules/testing_verification_guidelines.md), [`../rules/aerospace_environmental_guidelines.md`](../rules/aerospace_environmental_guidelines.md), [`../rules/jpl_coding_standards.md`](../rules/jpl_coding_standards.md), [`../rules/misra_c_guidelines.md`](../rules/misra_c_guidelines.md), [`../rules/style_guide.md`](../rules/style_guide.md), [`../rules/enhanced_code_readability.md`](../rules/enhanced_code_readability.md).
+**Related C documents**: [`../c-rules/power_of_10.md`](../c-rules/power_of_10.md), [`../c-rules/architecture_memory_guidelines.md`](../c-rules/architecture_memory_guidelines.md), [`../c-rules/error_handling_guidelines.md`](../c-rules/error_handling_guidelines.md), [`../c-rules/concurrency_thread_safety.md`](../c-rules/concurrency_thread_safety.md), [`../c-rules/real_time_timing_guidelines.md`](../c-rules/real_time_timing_guidelines.md), [`../c-rules/resource_management_guidelines.md`](../c-rules/resource_management_guidelines.md), [`../c-rules/command_control_guidelines.md`](../c-rules/command_control_guidelines.md), [`../c-rules/testing_verification_guidelines.md`](../c-rules/testing_verification_guidelines.md), [`../c-rules/aerospace_environmental_guidelines.md`](../c-rules/aerospace_environmental_guidelines.md), [`../c-rules/jpl_coding_standards.md`](../c-rules/jpl_coding_standards.md), [`../c-rules/misra_c_guidelines.md`](../c-rules/misra_c_guidelines.md), [`../c-rules/style_guide.md`](../c-rules/style_guide.md), [`../c-rules/enhanced_code_readability.md`](../c-rules/enhanced_code_readability.md).
 
 ---
 
