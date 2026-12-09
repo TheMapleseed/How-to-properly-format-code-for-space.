@@ -2,7 +2,7 @@ NASA-Aligned Rust Standard
 ==========================
 
 This directory is the **Rust** standard for this repository. It is a **peer** of
-`rules/ <../rules/power_of_10.md>`_ (the NASA **C** corpus), not a subdirectory
+`rules/ <../rules/README.rst>`_ (the NASA **C** corpus), not a subdirectory
 of it—same assurance mission, separate tree, flat top-level layout.
 
 It defines how Rust must be **architected, formatted, named, documented, and
@@ -10,7 +10,9 @@ written** so flight software matches the safety intent and reviewability NASA
 requires of C (Power of 10, Flight Dynamics style, JPL practices, and related
 guides under ``rules/``).
 
-Parent index: `repository README <../README.rst>`_
+* Parent index: `repository README <../README.rst>`_
+* C rules index: `rules/README.rst <../rules/README.rst>`_
+* Docs index: `docs/README.rst <../docs/README.rst>`_
 
 Why a separate peer tree
 ------------------------
@@ -96,3 +98,12 @@ Relationship to ``rules/``
 ``rules/`` remains the NASA **C** compliance corpus and primary ML training
 source for C. ``rust/`` is the **Rust** corpus at the same repository level:
 same safety mission, no nesting under C rules.
+
+Related repository sections
+---------------------------
+
+* `NASA C rules <../rules/README.rst>`_
+* `Documentation <../docs/README.rst>`_
+* `Training data <../training_data/README.rst>`_
+* `Tools <../tools/README.rst>`_
+* `ML models <../ml_models/README.rst>`_
