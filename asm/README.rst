@@ -35,9 +35,13 @@ clobber is a review artifact.
 Document map
 ------------
 
+* `power_of_10.md <power_of_10.md>`_ —
+  **Power of 10 for Assembly** — same Holzmann/JPL shapes as
+  `../C/power_of_10.md <../C/power_of_10.md>`_, forced by
+  ``tools/nasa_check.py`` + `assembler_gates.md <assembler_gates.md>`_.
 * `architecture.md <architecture.md>`_ —
-  Role of asm in the flight stack, Power of 10 mapping, stack/ISR/ABI rules,
-  memory map, forbidden patterns.
+  Role of asm in the flight stack, deeper Power of 10 mapping, stack/ISR/ABI
+  rules, memory map, forbidden patterns.
 * `style_formatting.md <style_formatting.md>`_ —
   How asm must be **formatted and written** (labels, comments, naming,
   listing layout) for NASA-grade review.
@@ -45,6 +49,8 @@ Document map
   Side-by-side NASA C rule/style → required assembly form.
 * `toolchain.md <toolchain.md>`_ —
   Assemblers, listing outputs, link scripts, mixed C/asm builds.
+* `assembler_gates.md <assembler_gates.md>`_ —
+  CI/listing/warning gates that force NASA asm shapes.
 * `compliance_checklist.md <compliance_checklist.md>`_ —
   Audit checklist for NASA-aligned assembly.
 
@@ -61,14 +67,15 @@ How to use
 4. Gate releases with
    `compliance_checklist.md <compliance_checklist.md>`_ and
    `toolchain.md <toolchain.md>`_ (listings, maps, warnings-as-errors).
-5. **Mechanical P10 intent check** —
+5. **Force P10 compliance mechanically** —
 
    .. code-block:: bash
 
       tools/nasa_check.py path/to/leaf.S
+      # warnings-as-errors + listings — see assembler_gates.md
 
-   Peer engine (not Cobra): `../tools/checkers/asm_p10.py`. ISA dialects vary;
-   confirm findings on listings.
+   Peer engine (not Cobra): `../tools/checkers/asm_p10.py` implements
+   `power_of_10.md <power_of_10.md>`_ rule-by-rule. Confirm on listings.
 
 Non-goals
 ---------

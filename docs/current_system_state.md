@@ -105,18 +105,24 @@ Aligned with `rust/power_of_10.md` (peer to `C/power_of_10.md`). Forces the same
 
 Compile-time forcing: copy `rust/flight_lints.toml` into flight `Cargo.toml`, use `rust/clippy.toml`, `panic = "abort"`. See `rust/toolchain.md`.
 
-### Assembly (`asm_p10`)
+### Assembly (`asm_p10`) — P10 shape parity with C/Rust
 
-Intent aligned with `asm/architecture.md` and `asm/compliance_checklist.md`:
+Aligned with `asm/power_of_10.md` (peer to `C/power_of_10.md`). Forces the same Holzmann/JPL *shapes* for boot/ISR/leaves:
 
-- Missing purpose/ABI/bounds headers
-- Tight poll/back-edges without named max/timeout
-- Unchecked indirect branches
-- Heap/allocator symbols
-- Self-modifying-code smells
-- Complexity / same-unit call warnings
+| P10 | Forced checks (examples) |
+|-----|---------------------------|
+| R1 | Unchecked `bx rN` / `br xN` / `jmp *`; same-unit recursion |
+| R2 | Tight `b 1b` / `b .` polls without `MAX_*` |
+| R3 | `malloc`/`sbrk`/allocator symbols |
+| R4 | ABI headers with >2 regs unless param-block / ≤2 |
+| R5 | Indexed/scaled loads without nearby bound |
+| R6 | Missing purpose/ABI/bounds/clobber/stack headers |
+| R7 | Multiple returns on framed routines |
+| R8 | `.macro` / `#ifdef` in leaves |
+| SMC | PC-target stores |
+| R10 | Pair with `asm/assembler_gates.md` (warnings + listings) |
 
-ISA dialects vary; treat findings as **review gates**, then confirm on listings/maps.
+Asm remains **leaf-scoped** — not an application language. Confirm findings on listings.
 
 ---
 

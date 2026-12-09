@@ -227,11 +227,13 @@ For **assembly** (boot, vectors, ISR glue, barriers, rare leaves), see the peer 
 
 ## Mechanical checking (this repository)
 
-| Language | Engine |
-|----------|--------|
-| **C** | **Cobra** (`-f p10` / `-f jpl`) — NASA/JPL-origin; via `tools/nasa_check.py` |
-| **Rust** | Peer engine `tools/checkers/rust_p10.py` (Cobra has no Rust P10 library) |
-| **Asm** | Peer engine `tools/checkers/asm_p10.py` (Cobra has no Asm P10 library) |
+| Language | Engine | P10 shapes doc |
+|----------|--------|----------------|
+| **C** | **Cobra** (`-f p10` / `-f jpl`) via `tools/nasa_check.py` | `C/power_of_10.md` |
+| **Rust** | Peer `tools/checkers/rust_p10.py` + Clippy/flight lints | `rust/power_of_10.md` |
+| **Asm** | Peer `tools/checkers/asm_p10.py` + assembler gates | `asm/power_of_10.md` |
+
+Rust and Asm peers force the **same Holzmann/JPL shapes** as C (bounds, no heap, simple control flow, …) even though Cobra itself is C-oriented.
 
 ```bash
 tools/setup_cobra.sh

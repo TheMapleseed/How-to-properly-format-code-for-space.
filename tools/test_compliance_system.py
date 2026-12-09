@@ -288,8 +288,14 @@ def test_unified_nasa_check() -> bool:
     if not good_rs.ok:
         print(f"FAIL: Rust good fixture should pass: {good_rs.text()}")
         return False
-    if bad_asm.ok or not any(f.rule_id in {"p10_1", "p10_2", "p10_3"} for f in bad_asm.findings):
-        print(f"FAIL: Asm bad fixture missed P10 hits: {bad_asm.to_dict()}")
+    required_asm = {"p10_1", "p10_2", "p10_3", "p10_5", "p10_8"}
+    asm_ids = {f.rule_id for f in bad_asm.findings}
+    missing_asm = required_asm - asm_ids
+    if bad_asm.ok or missing_asm:
+        print(
+            f"FAIL: Asm bad fixture missing {sorted(missing_asm)} "
+            f"or unexpectedly ok: {bad_asm.to_dict()}"
+        )
         return False
     if not good_asm.ok:
         print(f"FAIL: Asm good fixture should pass: {good_asm.text()}")

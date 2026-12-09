@@ -4,24 +4,26 @@
 
 Crosswalk from the NASA C corpus ([`../C/`](../C/README.rst)) to required assembly practice. Preserve **assurance properties**, not C syntax.
 
-Parent: [`README.rst`](README.rst). Details: [`architecture.md`](architecture.md), [`style_formatting.md`](style_formatting.md).
+Parent: [`README.rst`](README.rst). Full P10 text: [`power_of_10.md`](power_of_10.md).  
+Gates: [`assembler_gates.md`](assembler_gates.md). Details: [`architecture.md`](architecture.md), [`style_formatting.md`](style_formatting.md).  
+Mechanical: `tools/nasa_check.py` (Asm peer).
 
 ---
 
 ## 1. Power of 10
 
-| Power of 10 (C) | Required assembly form |
-|---|---|
-| R1 No goto/setjmp/recursion | No spaghetti labels; no recursion; no unchecked computed jumps |
-| R2 Fixed loop bounds | Counter + named max on every backward branch; timeout on polls |
-| R3 No dynamic alloc | Static stacks/buffers; no heap in asm |
-| R4 ≤2 parameters | ABI: ≤2 scalars or one pointer to validated block |
-| R5 Limited indirection | Bound-check before index; avoid pointer chains |
-| R6 Decls at scope top | Fixed prologue order: save → FP → loads → body |
-| R7 Single return | One epilogue restore label |
-| R8 Limited preprocessor | Shared `.equ`/headers; cfg only in BSP |
-| R9 No assign-in-expression | Separate compare/branch from unrelated ops |
-| R10 No multi-assign games | Explicit clobber lists; no opaque multi-reg macros |
+| Power of 10 (C) | Required assembly form | Forced by |
+|---|---|---|
+| R1 No goto/setjmp/recursion | No spaghetti labels; no recursion; no unchecked computed jumps | `asm_p10` |
+| R2 Fixed loop bounds | Counter + named max on every backward branch; timeout on polls | `asm_p10` |
+| R3 No dynamic alloc | Static stacks/buffers; no heap in asm | `asm_p10` |
+| R4 ≤2 parameters | ABI: ≤2 scalars or one pointer to validated block | `asm_p10` + headers |
+| R5 Limited indirection | Bound-check before index; avoid pointer chains | `asm_p10` |
+| R6 Decls at scope top | Fixed prologue order: save → FP → loads → body | headers + style |
+| R7 Single return | One epilogue restore label (framed routines) | `asm_p10` |
+| R8 Limited preprocessor | Shared `.equ`/headers; cfg only in BSP | `asm_p10` |
+| R9 No assign-in-expression | Separate compare/branch from unrelated ops | style review |
+| R10 Warnings as defects | Assembler `-Werror`; listings/maps | [`assembler_gates.md`](assembler_gates.md) |
 
 ---
 

@@ -14,16 +14,22 @@ Mark items only with evidence (listings, review records, map files).
 - [ ] No application/FDIR/command logic in asm
 - [ ] Each asm file listed in configuration management with ISA + tool version
 
-## B. Power of 10 intent
+## B. Power of 10 ([`power_of_10.md`](power_of_10.md))
 
-- [ ] No recursion; no unchecked computed jumps
-- [ ] Every loop/poll has named max + timeout/error path
-- [ ] No heap / dynamic stack growth
-- [ ] Exported routines: ≤2 scalar args or one param-block pointer; ABI documented
-- [ ] Bounds check before indexed addressing
-- [ ] Single epilogue restore path for exports
-- [ ] Shared constants—not scattered magic numbers
+Rule-by-rule (same shapes as C / Rust):
+
+- [ ] **R1** No recursion; no unchecked computed jumps
+- [ ] **R2** Every loop/poll has named `MAX_*` / `TIMEOUT_*` + error path
+- [ ] **R3** No heap / dynamic stack growth
+- [ ] **R4** ≤2 scalar args or one param-block pointer; ABI documented
+- [ ] **R5** Bounds check before indexed addressing
+- [ ] **R6** Header + fixed prologue discipline
+- [ ] **R7** Single epilogue restore path for framed exports
+- [ ] **R8** Shared `.equ`/headers; no macro/#ifdef forests in leaves
+- [ ] **R9** Clear compare-then-branch; one insn per line
+- [ ] **R10** Assembler warnings-as-errors; listings/maps retained
 - [ ] No self-modifying code
+- [ ] `tools/nasa_check.py` clean on flight `.S`/`.s`
 
 ## C. Style and writing ([`style_formatting.md`](style_formatting.md))
 

@@ -74,9 +74,13 @@ Rust peer standard   **Established** — includes Rust `power_of_10.md`, Clippy 
 Rust P10 enforcement **Parity with C shapes** — rules + ``nasa_check`` + lints
                      force NASA-aligned Rust; long-form depth still tracked in
                      `rust/review_gaps.md <rust/review_gaps.md>`_
-Asm peer standard    **Established** — architecture, style/writing, C→asm map,
-                     toolchain, checklist for boot/ISR/leaf fitment to NASA C
-                     intent (`asm/README.rst <asm/README.rst>`_)
+Asm peer standard    **Established** — includes Asm `power_of_10.md`, assembler
+                     gates, and ``asm_p10`` mechanical gate forcing the same P10
+                     *shapes* as C/Rust for boot/ISR/leaves
+                     (`asm/README.rst <asm/README.rst>`_)
+Asm P10 enforcement  **Parity with C/Rust shapes** — rules + ``nasa_check`` +
+                     listing/warning gates; asm remains leaf-scoped (not an
+                     application language)
 Asm training data    **Not yet** — no labeled asm examples under ``training_data/``
 Doc navigation       **RST-indexed** — root + per-tree ``README.rst`` catalogs
 ==================== ===========================================================
@@ -188,10 +192,11 @@ Catalog — NASA-aligned Assembly (``asm/``)
 
 Full index: `asm/README.rst <asm/README.rst>`_
 
-* `architecture.md <asm/architecture.md>`_ — Roles, Power of 10, stack/ISR/ABI
+* `power_of_10.md <asm/power_of_10.md>`_ — P10 shapes for Asm (forced)
+* `architecture.md <asm/architecture.md>`_ — Roles, stack/ISR/ABI
 * `style_formatting.md <asm/style_formatting.md>`_ — Headers, naming, layout
 * `c_to_asm_mapping.md <asm/c_to_asm_mapping.md>`_ — C rule/style → asm form
-* `toolchain.md <asm/toolchain.md>`_ — Assembler pins, listings, mixed builds
+* `toolchain.md <asm/toolchain.md>`_ · `assembler_gates.md <asm/assembler_gates.md>`_
 * `compliance_checklist.md <asm/compliance_checklist.md>`_ — Asm audit checklist
 
 Catalog — documentation (``docs/``)
