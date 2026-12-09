@@ -26,7 +26,7 @@ Index: [`README.rst`](README.rst).
 
 | C document | Rust coverage | Status |
 |---|---|---|
-| `power_of_10.md` | Strong in [`architecture.md`](architecture.md) | Adequate |
+| `power_of_10.md` | Peer [`power_of_10.md`](power_of_10.md) + `rust_p10` + Clippy denies | **P10 enforcement parity** |
 | `style_guide.md` / `enhanced_code_readability.md` | Strong in style + readability | Adequate |
 | `architecture_memory_guidelines.md` | Partial (pools, DMA notes); little per-ISA asm/cache cookbook | **Gap — expand if targeting multi-ISA HAL** |
 | `error_handling_guidelines.md` | Partial (Result, log ring, modes); less on centralized monitoring / retention | **Gap — medium** |
@@ -85,4 +85,4 @@ Pack-wide tooling state: [`../docs/current_system_state.md`](../docs/current_sys
 
 ## Summary
 
-The Rust peer tree is now **directionally aligned** with NASA C and has had several **factual corrections**. It is **not** yet as deep as the longest C guides in concurrency, industry assurance, ISA memory cookbooks, or ML examples. Use this register when deciding what to write next rather than assuming completeness.
+**Power of 10 compliance forcing** for Rust is at parity with the C *shape* model: dedicated [`power_of_10.md`](power_of_10.md), mechanical `rust_p10` checks, and `flight_lints.toml` / Clippy denies. That is **not** the same as depth parity for every long-form C guide (concurrency cookbooks, DO-178C matrices, ISA HAL, ML labels). Use this register for remaining depth work — P10 rule shapes are the enforcement baseline.

@@ -1,0 +1,13 @@
+# NASA-aligned Clippy gate for flight crates.
+# Apply via: cargo clippy --all-targets -- -D warnings
+# and/or [lints.clippy] in Cargo.toml — see flight_lints.toml
+
+# Panic / abort paths are defects on flight code
+allow-expect-in-tests = true
+allow-unwrap-in-tests = true
+allow-panic-in-tests = true
+
+# Prefer explicit casts; keep cognitive complexity reviewable
+cognitive-complexity-threshold = 15
+too-many-arguments-threshold = 2
+type-complexity-threshold = 250

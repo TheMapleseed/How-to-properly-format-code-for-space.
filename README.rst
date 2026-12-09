@@ -68,10 +68,12 @@ Tooling / ML         **Available** — ``tools/nasa_check.py`` covers **C** (Cob
                      plus heuristics, data generator, static-analysis hooks,
                      train/eval scripts
 Docs                 **Available** — deployment, API, benchmarks, coverage notes
-Rust peer standard   **Established** — architecture, style/writing, readability,
-                     toolchain, testing, mapping, checklist; accuracy pass done
-                     (`rust/README.rst <rust/README.rst>`_)
-Rust depth vs C      **Partial** — see `rust/review_gaps.md <rust/review_gaps.md>`_
+Rust peer standard   **Established** — includes Rust `power_of_10.md`, Clippy /
+                     flight lints, and ``rust_p10`` mechanical gate forcing the
+                     same P10 *shapes* as C (`rust/README.rst <rust/README.rst>`_)
+Rust P10 enforcement **Parity with C shapes** — rules + ``nasa_check`` + lints
+                     force NASA-aligned Rust; long-form depth still tracked in
+                     `rust/review_gaps.md <rust/review_gaps.md>`_
 Asm peer standard    **Established** — architecture, style/writing, C→asm map,
                      toolchain, checklist for boot/ISR/leaf fitment to NASA C
                      intent (`asm/README.rst <asm/README.rst>`_)
@@ -171,10 +173,11 @@ Catalog — NASA-aligned Rust (``rust/``)
 
 Full index: `rust/README.rst <rust/README.rst>`_
 
+* `power_of_10.md <rust/power_of_10.md>`_ — P10 shapes for Rust (forced)
 * `architecture.md <rust/architecture.md>`_
 * `style_formatting.md <rust/style_formatting.md>`_
 * `readability.md <rust/readability.md>`_
-* `toolchain.md <rust/toolchain.md>`_
+* `toolchain.md <rust/toolchain.md>`_ · `clippy.toml` · `flight_lints.toml`
 * `testing.md <rust/testing.md>`_
 * `c_to_rust_mapping.md <rust/c_to_rust_mapping.md>`_
 * `compliance_checklist.md <rust/compliance_checklist.md>`_

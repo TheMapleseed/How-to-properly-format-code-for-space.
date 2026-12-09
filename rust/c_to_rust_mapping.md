@@ -26,7 +26,9 @@ Rust standard: [`rust/`](README.rst) (peer directory, not nested under `C/`)
 | R9 No assign-in-expression | No macros that assign-and-yield; bind then test | Language already blocks `if x = y` |
 | R10 No multi-assign chains | One mutation per statement for critical state | |
 
-Full examples: [`architecture.md`](architecture.md).
+Full rule text + forced shapes: [`power_of_10.md`](power_of_10.md).  
+Architecture depth: [`architecture.md`](architecture.md).  
+Mechanical gate: `tools/nasa_check.py` (Rust peer). Lint gate: [`flight_lints.toml`](flight_lints.toml).
 
 ---
 

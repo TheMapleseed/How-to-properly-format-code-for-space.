@@ -34,17 +34,23 @@ Mark each item only when evidence exists (code, CI log, review record).
 - [ ] No dead or commented-out flight code
 - [ ] FDIR branches readable in `match` form
 
-## D. Architecture and Power of 10 ([`architecture.md`](architecture.md))
+## D. Architecture and Power of 10 ([`architecture.md`](architecture.md), [`power_of_10.md`](power_of_10.md))
 
-- [ ] Layered crates; `nasa_core` is `no_std`, no `alloc`, `forbid(unsafe_code)`
-- [ ] Flight profile `panic = "abort"`
-- [ ] No recursion on flight call graphs
-- [ ] All loops bounded by named constants / fixed capacities
-- [ ] No heap on flight paths
-- [ ] Public APIs ≤ 2 parameters (structured params)
-- [ ] Pool indices preferred over raw pointer graphs in core
-- [ ] `unsafe` only in HAL/runtime/FFI; inventoried; SAFETY comments present
+Rule-by-rule (same shapes as C):
+
+- [ ] **R1** No recursion / unwind control flow; `panic = "abort"`
+- [ ] **R2** All loops/polls bounded by named `MAX_*` / `TIMEOUT_*` / `0..MAX`
+- [ ] **R3** No heap (`Vec`/`Box`/`String`/`alloc`/`HashMap`/…) on flight paths; `no_std` core
+- [ ] **R4** ≤ 2 parameters (param structs); functions ≤ 50 lines
+- [ ] **R5** Limited indirection; checked access; no raw multi-pointers in core
+- [ ] **R6** Analyzable scopes; `unsafe`/`MaybeUninit` inventoried with `SAFETY:`
+- [ ] **R7** No `unwrap`/`expect`/`panic!`; Results handled (no silent `let _ =`)
+- [ ] **R8** Limited macros/cfg; const preferred; cfg at BSP
+- [ ] **R9** Bind then test; no side-effecting conditions
+- [ ] **R10** `flight_lints.toml` + Clippy denies applied; warnings are defects
+- [ ] Layered crates; `nasa_core` forbids `unsafe_code`
 - [ ] Verify/fault-inject not linked into flight image
+- [ ] `tools/nasa_check.py` clean on flight `.rs` (peer P10 engine)
 
 ## E. Errors, Resources, Timing, Commands
 

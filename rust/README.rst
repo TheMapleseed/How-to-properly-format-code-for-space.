@@ -35,8 +35,14 @@ data-race defects; it does **not** replace:
 Document map
 ------------
 
+* `power_of_10.md <power_of_10.md>`_ —
+  **Power of 10 for Rust** — same Holzmann/JPL shapes as
+  `../C/power_of_10.md <../C/power_of_10.md>`_, forced by
+  ``tools/nasa_check.py`` + `clippy.toml <clippy.toml>`_ /
+  `flight_lints.toml <flight_lints.toml>`_.
+
 * `architecture.md <architecture.md>`_ —
-  Crate layout, Power of 10 mapping, memory, concurrency, real-time, FFI, FDIR.
+  Crate layout, deeper Power of 10 mapping, memory, concurrency, real-time, FFI, FDIR.
   C counterparts: `power_of_10.md <../C/power_of_10.md>`_,
   `architecture_memory_guidelines.md <../C/architecture_memory_guidelines.md>`_,
   and related concurrency / timing / resource / command guides under ``C/``.
@@ -56,6 +62,9 @@ Document map
   rustc/Cargo pinning, profiles, lints, targets, tool qualification honesty.
   C counterpart:
   `compiler_specific_guidelines.md <../C/compiler_specific_guidelines.md>`_.
+* `clippy.toml <clippy.toml>`_ · `flight_lints.toml <flight_lints.toml>`_ —
+  Lint tables that **deny** unwrap/panic/indexing/undocumented unsafe/too many
+  arguments — forcing NASA shapes in CI.
 
 * `testing.md <testing.md>`_ —
   Unit/integration/off-nominal/WCET testing with flight vs verify separation.
@@ -86,14 +95,17 @@ How to use
 4. **Gate releases** with
    `compliance_checklist.md <compliance_checklist.md>`_ and CI
    (rustfmt, Clippy, cargo deny).
-5. **Mechanical P10 intent check** —
+5. **Force P10 compliance mechanically** —
 
    .. code-block:: bash
 
       tools/nasa_check.py path/to/flight.rs
+      # In flight workspace Cargo.toml: include lints from flight_lints.toml
+      cargo clippy --all-targets -- -D warnings
 
-   Peer engine (not Cobra): `../tools/checkers/rust_p10.py`. Combine with
-   Clippy/`panic=abort` gates in `toolchain.md <toolchain.md>`_.
+   Peer engine (not Cobra): `../tools/checkers/rust_p10.py` implements
+   `power_of_10.md <power_of_10.md>`_ rule-by-rule. Clippy/lints close the
+   same shapes at compile time.
 
 Non-goals
 ---------

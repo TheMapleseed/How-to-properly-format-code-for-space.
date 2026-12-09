@@ -87,18 +87,23 @@ Mechanical patterns from Holzmann / JPL libraries, including (as implemented ups
 
 Optional: `--also-heuristics` adds `tools/compliance_checker.py` findings (comment/string-aware local heuristics). Optional third-party tools via `static_analysis_integration.py` (cppcheck XML, clang-tidy text, flawfinder CSV, …).
 
-### Rust (`rust_p10`)
+### Rust (`rust_p10`) — P10 shape parity with C
 
-Intent aligned with `rust/architecture.md` and `rust/compliance_checklist.md`:
+Aligned with `rust/power_of_10.md` (peer to `C/power_of_10.md`). Forces the same Holzmann/JPL *shapes* in Rust:
 
-- Recursion
-- Unbounded `loop` / `while true` without named `MAX_*` / timeout consts in active code
-- Heap (`Vec`, `Box`, `String`, `alloc::`, collections, …)
-- Panic paths (`unwrap`, `expect`, `panic!`, …)
-- `unsafe` without nearby `SAFETY:` comment
-- Oversized functions; unchecked `[]` indexing (with type-array false-positive filters)
+| P10 | Forced checks (examples) |
+|-----|---------------------------|
+| R1 | Recursion, `catch_unwind` |
+| R2 | `loop` / `while true` / `while let` / unbound `for-in` |
+| R3 | `Vec`/`Box`/`String`/`alloc`/`HashMap`/`Rc`/`Arc`, `use std::`, `thread::spawn` |
+| R4 | >2 parameters; functions >50 lines |
+| R5 | Multi-raw-pointers, `dyn`/fn pointers, panicking `[]` |
+| R6 | `unsafe`/`MaybeUninit`/`transmute` without `SAFETY:` |
+| R7 | `unwrap`/`expect`/`panic!`/`assert!`, discarded `Result` |
+| R8 | `macro_rules!`, `include!`, cfg feature sprawl |
+| R10 | Glob imports; pair with `rust/flight_lints.toml` + Clippy |
 
-Does **not** replace `cargo clippy`, edition-2024 gates, or `panic=abort` profile checks in CI — see `rust/toolchain.md`.
+Compile-time forcing: copy `rust/flight_lints.toml` into flight `Cargo.toml`, use `rust/clippy.toml`, `panic = "abort"`. See `rust/toolchain.md`.
 
 ### Assembly (`asm_p10`)
 

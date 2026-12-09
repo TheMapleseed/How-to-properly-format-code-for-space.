@@ -276,8 +276,14 @@ def test_unified_nasa_check() -> bool:
     bad_asm = check_path(fixtures / "bad_leaf.S")
     good_asm = check_path(fixtures / "good_leaf.S")
 
-    if bad_rs.ok or not any(f.rule_id == "p10_1" for f in bad_rs.findings):
-        print(f"FAIL: Rust bad fixture missed recursion/P10 hits: {bad_rs.to_dict()}")
+    required_rust = {"p10_1", "p10_2", "p10_3", "p10_4", "p10_7"}
+    rust_ids = {f.rule_id for f in bad_rs.findings}
+    missing_rust = required_rust - rust_ids
+    if bad_rs.ok or missing_rust:
+        print(
+            f"FAIL: Rust bad fixture missing {sorted(missing_rust)} "
+            f"or unexpectedly ok: {bad_rs.to_dict()}"
+        )
         return False
     if not good_rs.ok:
         print(f"FAIL: Rust good fixture should pass: {good_rs.text()}")

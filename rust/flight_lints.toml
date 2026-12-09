@@ -1,0 +1,50 @@
+# Copy these tables into flight workspace / crate Cargo.toml to force NASA shapes.
+# Edition 2024; pair with rust/clippy.toml and tools/nasa_check.py.
+
+[lints.rust]
+unsafe_code = "deny"          # lift only in nasa_hal / nasa_ffi / audited runtime
+missing_docs = "warn"
+dead_code = "deny"
+unused_must_use = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+unused_import_braces = "deny"
+unused_qualifications = "deny"
+# warnings as defects:
+elided_lifetimes_in_paths = "deny"
+keyword_idents = "deny"
+missing_debug_implementations = "warn"
+rust_2018_idioms = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "allow", priority = -1 }
+
+# Power of 10 / flight shaping
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+undocumented_unsafe_blocks = "deny"
+mem_forget = "deny"
+float_cmp = "deny"
+mutex_integer = "deny"
+exit = "deny"
+# Prefer Result APIs
+# (arithmetic: enable intentionally for flight numeric policy)
+integer_division = "warn"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+cast_possible_wrap = "deny"
+as_conversions = "deny"
+
+# Style / analyzability
+too_many_arguments = "deny"
+cognitive_complexity = "warn"
+wildcard_imports = "deny"
+# Alloc smells when std/alloc accidentally linked
+# (also enforced by rust_p10 on source)
