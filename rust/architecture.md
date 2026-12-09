@@ -1155,23 +1155,24 @@ Aligned with style / enhanced readability guides.
 Aligned with [`jpl_coding_standards.md`](jpl_coding_standards.md) and compiler guidelines.
 
 ```bash
-# Flight quality gate (illustrative)
+# Flight quality gate (illustrative) — see toolchain.md
+cargo fmt --check
 cargo build -p flight_app --profile flight --target <flight-triple>
 cargo clippy -p nasa_core -p nasa_types -p nasa_command --profile flight -- -D warnings
 cargo test -p nasa_core -p nasa_types -p nasa_command
 cargo deny check
-cargo geiger --output-format ratio
 ```
 
 **Mandatory**:
 
 - All warnings denied on flight crates
-- Clippy denies listed in §2.3
+- Clippy denies listed in §2.3 and [`style_formatting.md`](style_formatting.md)
 - `panic = "abort"` for flight profile
 - Target CPU flags documented
 - SBOM / crate versions pinned (`Cargo.lock` committed)
+- Audited `unsafe` inventory (not only automated counters)
 
-**Optional but recommended**: MIRI on pure logic tests; fuzzing of parsers/command decoders on host; stack analysis tools per target.
+**Optional but recommended**: MIRI on pure logic tests; fuzzing of parsers/command decoders on host; stack analysis tools per target; `cargo geiger` as a **heuristic** only ([`toolchain.md`](toolchain.md)).
 
 Do **not** delete functionality to silence warnings; fix root cause or use a one-line audited `#[allow]` with a safety note ID.
 

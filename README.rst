@@ -34,8 +34,11 @@ Rust documents (also listed in ``rust/README.rst``):
 * `Architecture <rust/architecture.md>`_
 * `Style and formatting <rust/style_formatting.md>`_
 * `Readability <rust/readability.md>`_
+* `Toolchain / compiler <rust/toolchain.md>`_
+* `Testing and verification <rust/testing.md>`_
 * `C to Rust mapping <rust/c_to_rust_mapping.md>`_
 * `Rust compliance checklist <rust/compliance_checklist.md>`_
+* `Review gaps / incompleteness <rust/review_gaps.md>`_
 
 Purpose
 -------

@@ -110,8 +110,12 @@ See also [`../rules/error_handling_guidelines.md`](../rules/error_handling_guide
 | Explicit types | No implicit wild inference on public APIs—annotate signatures |
 | Init before use | Compiler definite init; ban careless `MaybeUninit` |
 | Analyzable expressions | Simple statements; limited macros |
+| `-Wconversion` / cast discipline | `From`/`TryFrom`; deny silent truncating `as` ([`style_formatting.md`](style_formatting.md) §5.5) |
+| Warnings as errors | [`toolchain.md`](toolchain.md) deny(warnings) + Clippy |
 
 Literal MISRA-C rules do not apply to Rust source; the **intent** is captured by this standard.
+
+Additional peer docs: [`testing.md`](testing.md), [`toolchain.md`](toolchain.md). Known incompleteness: [`review_gaps.md`](review_gaps.md).
 
 ---
 

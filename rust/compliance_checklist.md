@@ -59,12 +59,24 @@ Mark each item only when evidence exists (code, CI log, review record).
 - [ ] Each critical C rule used on the project has a satisfied Rust row in the mapping
 - [ ] No “idiom exceptions” (`unwrap`, `Vec`, panicking index) waived without written safety case
 
-## G. Tooling Evidence
+## G. Tooling Evidence ([`toolchain.md`](toolchain.md))
 
+- [ ] `rust-toolchain.toml` / `rust-version` pinned (1.85+ for edition 2024)
+- [ ] `cargo fmt --check` under documented stable or nightly-format policy
 - [ ] `cargo build --profile flight` (target triple documented)
 - [ ] `cargo clippy … -D warnings` on flight crates
-- [ ] `cargo deny` / unsafe inventory (`geiger` or equivalent) reviewed
+- [ ] `cargo deny` reviewed; **unsafe inventory** audited (geiger heuristic optional)
+- [ ] Tool qualification status stated (qualified / not claimed)
+
+## H. Testing ([`testing.md`](testing.md))
+
 - [ ] Unit/off-nominal tests for core command and bounds paths
+- [ ] Fault-inject not in flight image
+- [ ] Coverage / HIL / WCET evidence referenced as required by program
+
+## I. Honesty gate ([`review_gaps.md`](review_gaps.md))
+
+- [ ] Team has read known gaps; no overclaim of DO-178C or full C-corpus parity without evidence
 
 ---
 

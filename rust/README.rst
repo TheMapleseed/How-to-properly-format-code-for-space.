@@ -37,7 +37,7 @@ Document map
 
 * `style_formatting.md <style_formatting.md>`_ —
   How Rust must be **formatted and written** (naming, rustfmt, docs, control
-  style, types). C counterparts:
+  style, types, casts). C counterparts:
   `style_guide.md <../rules/style_guide.md>`_,
   MISRA / JPL intent under ``rules/``.
 
@@ -46,6 +46,15 @@ Document map
   C counterpart:
   `enhanced_code_readability.md <../rules/enhanced_code_readability.md>`_.
 
+* `toolchain.md <toolchain.md>`_ —
+  rustc/Cargo pinning, profiles, lints, targets, tool qualification honesty.
+  C counterpart:
+  `compiler_specific_guidelines.md <../rules/compiler_specific_guidelines.md>`_.
+
+* `testing.md <testing.md>`_ —
+  Unit/integration/off-nominal/WCET testing with flight vs verify separation.
+  C counterparts: testing and enhanced testing guides under ``rules/``.
+
 * `c_to_rust_mapping.md <c_to_rust_mapping.md>`_ —
   Side-by-side NASA C rule/style → required Rust form.
 
@@ -53,6 +62,10 @@ Document map
   Audit checklist for NASA-aligned Rust.
   C counterpart:
   `compliance_checklist.md <../rules/compliance_checklist.md>`_.
+
+* `review_gaps.md <review_gaps.md>`_ —
+  Accuracy corrections and known incompleteness vs the C corpus (read this
+  before claiming full parity).
 
 How to use
 ----------
