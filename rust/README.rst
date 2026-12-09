@@ -2,17 +2,17 @@ NASA-Aligned Rust Standard
 ==========================
 
 This directory is the **Rust** standard for this repository. It is a **peer** of
-`c-rules/ <../c-rules/README.rst>`_ (NASA **C**) and
+`C/ <../C/README.rst>`_ (NASA **C**) and
 `asm/ <../asm/README.rst>`_ (NASA-aligned **Assembly**)—same assurance mission,
 separate trees, flat top-level layout.
 
 It defines how Rust must be **architected, formatted, named, documented, and
 written** so flight software matches the safety intent and reviewability NASA
 requires of C (Power of 10, Flight Dynamics style, JPL practices, and related
-guides under ``c-rules/``).
+guides under ``C/``).
 
 * Parent index: `repository README <../README.rst>`_
-* C rules index: `c-rules/README.rst <../c-rules/README.rst>`_
+* C rules index: `C/README.rst <../C/README.rst>`_
 * Assembly index: `asm/README.rst <../asm/README.rst>`_
 * Docs index: `docs/README.rst <../docs/README.rst>`_
 
@@ -35,29 +35,29 @@ Document map
 
 * `architecture.md <architecture.md>`_ —
   Crate layout, Power of 10 mapping, memory, concurrency, real-time, FFI, FDIR.
-  C counterparts: `power_of_10.md <../c-rules/power_of_10.md>`_,
-  `architecture_memory_guidelines.md <../c-rules/architecture_memory_guidelines.md>`_,
-  and related concurrency / timing / resource / command guides under ``c-rules/``.
+  C counterparts: `power_of_10.md <../C/power_of_10.md>`_,
+  `architecture_memory_guidelines.md <../C/architecture_memory_guidelines.md>`_,
+  and related concurrency / timing / resource / command guides under ``C/``.
 
 * `style_formatting.md <style_formatting.md>`_ —
   How Rust must be **formatted and written** (naming, rustfmt, docs, control
   style, types, casts). C counterparts:
-  `style_guide.md <../c-rules/style_guide.md>`_,
-  MISRA / JPL intent under ``c-rules/``.
+  `style_guide.md <../C/style_guide.md>`_,
+  MISRA / JPL intent under ``C/``.
 
 * `readability.md <readability.md>`_ —
   Modular design, comments, maintainability.
   C counterpart:
-  `enhanced_code_readability.md <../c-rules/enhanced_code_readability.md>`_.
+  `enhanced_code_readability.md <../C/enhanced_code_readability.md>`_.
 
 * `toolchain.md <toolchain.md>`_ —
   rustc/Cargo pinning, profiles, lints, targets, tool qualification honesty.
   C counterpart:
-  `compiler_specific_guidelines.md <../c-rules/compiler_specific_guidelines.md>`_.
+  `compiler_specific_guidelines.md <../C/compiler_specific_guidelines.md>`_.
 
 * `testing.md <testing.md>`_ —
   Unit/integration/off-nominal/WCET testing with flight vs verify separation.
-  C counterparts: testing and enhanced testing guides under ``c-rules/``.
+  C counterparts: testing and enhanced testing guides under ``C/``.
 
 * `c_to_rust_mapping.md <c_to_rust_mapping.md>`_ —
   Side-by-side NASA C rule/style → required Rust form.
@@ -65,7 +65,7 @@ Document map
 * `compliance_checklist.md <compliance_checklist.md>`_ —
   Audit checklist for NASA-aligned Rust.
   C counterpart:
-  `compliance_checklist.md <../c-rules/compliance_checklist.md>`_.
+  `compliance_checklist.md <../C/compliance_checklist.md>`_.
 
 * `review_gaps.md <review_gaps.md>`_ —
   Accuracy corrections and known incompleteness vs the C corpus (read this
@@ -94,17 +94,17 @@ Non-goals
 * Replacing environmental hardening (radiation, watchdog, FDIR) with language
   features
 
-Relationship to ``c-rules/``
+Relationship to ``C/``
 --------------------------
 
-``c-rules/`` remains the NASA **C** compliance corpus and primary ML training
+``C/`` remains the NASA **C** compliance corpus and primary ML training
 source for C. ``rust/`` is the **Rust** corpus at the same repository level:
 same safety mission, no nesting under C rules.
 
 Related repository sections
 ---------------------------
 
-* `NASA C rules <../c-rules/README.rst>`_
+* `NASA C rules <../C/README.rst>`_
 * `NASA-aligned Assembly <../asm/README.rst>`_
 * `Documentation <../docs/README.rst>`_
 * `Training data <../training_data/README.rst>`_

@@ -4,8 +4,8 @@
 
 This crosswalk explains **how Rust must be formed and written** to duplicate the safety and formatting intent of the NASA C guidelines in this repository. Use it when porting C flight patterns, training models, or reviewing Rust against the C rule corpus.
 
-Parent C corpus: [`../c-rules/`](../c-rules/power_of_10.md)  
-Rust standard: [`rust/`](README.rst) (peer directory, not nested under `c-rules/`)
+Parent C corpus: [`../C/`](../C/power_of_10.md)  
+Rust standard: [`rust/`](README.rst) (peer directory, not nested under `C/`)
 
 **Principle**: Preserve the **assurance property**, not the C syntax. Where Rust can make the property unrepresentable (e.g., no unchecked null), require that form. Where Rust allows unsafe shortcuts (`unwrap`, heap, recursion), **forbid them in flight** the same way NASA forbids the C equivalents.
 
@@ -62,7 +62,7 @@ Full examples: [`architecture.md`](architecture.md).
 | Graceful degradation | Mode enum + explicit transitions |
 | Check then act | Validate → `Err` → else mutate |
 
-See also [`../c-rules/error_handling_guidelines.md`](../c-rules/error_handling_guidelines.md) and architecture §5.
+See also [`../C/error_handling_guidelines.md`](../C/error_handling_guidelines.md) and architecture §5.
 
 ---
 

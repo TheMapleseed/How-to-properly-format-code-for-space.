@@ -2,7 +2,7 @@ NASA-Aligned Assembly Standard
 ==============================
 
 This directory is the **Assembly** standard for this repository. It is a
-**peer** of `c-rules/ <../c-rules/README.rst>`_ (NASA **C**) and
+**peer** of `C/ <../C/README.rst>`_ (NASA **C**) and
 `rust/ <../rust/README.rst>`_ (NASA-aligned **Rust**)—same assurance mission,
 separate tree, flat top-level layout.
 
@@ -12,7 +12,7 @@ NASA C (Power of 10 analyzability, bounded time/memory, explicit faults,
 reviewable style).
 
 * Parent index: `repository README <../README.rst>`_
-* C rules index: `c-rules/README.rst <../c-rules/README.rst>`_
+* C rules index: `C/README.rst <../C/README.rst>`_
 * Rust index: `rust/README.rst <../rust/README.rst>`_
 
 Why assembly needs its own peer tree
@@ -71,7 +71,7 @@ Non-goals
 Related repository sections
 ---------------------------
 
-* `NASA C rules <../c-rules/README.rst>`_
+* `NASA C rules <../C/README.rst>`_
 * `NASA-aligned Rust <../rust/README.rst>`_
 * `Documentation <../docs/README.rst>`_
 * `Training data <../training_data/README.rst>`_

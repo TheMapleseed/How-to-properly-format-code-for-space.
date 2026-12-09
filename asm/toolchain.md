@@ -2,7 +2,7 @@
 
 ## Overview
 
-Peer to [`../c-rules/compiler_specific_guidelines.md`](../c-rules/compiler_specific_guidelines.md) and [`../rust/toolchain.md`](../rust/toolchain.md), focused on assembling and linking mixed C/asm flight images.
+Peer to [`../C/compiler_specific_guidelines.md`](../C/compiler_specific_guidelines.md) and [`../rust/toolchain.md`](../rust/toolchain.md), focused on assembling and linking mixed C/asm flight images.
 
 Index: [`README.rst`](README.rst).
 

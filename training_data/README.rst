@@ -31,7 +31,7 @@ Non-compliant examples
 Notes
 -----
 
-* Labels align with rules under `../c-rules/README.rst <../c-rules/README.rst>`_.
+* Labels align with rules under `../C/README.rst <../C/README.rst>`_.
 * Rust-labeled samples are not yet present; see
   `../rust/review_gaps.md <../rust/review_gaps.md>`_.
 
@@ -40,4 +40,4 @@ Related sections
 
 * `ML models <../ml_models/README.rst>`_
 * `Tools (data generation) <../tools/README.rst>`_
-* `NASA C rules <../c-rules/README.rst>`_
+* `NASA C rules <../C/README.rst>`_

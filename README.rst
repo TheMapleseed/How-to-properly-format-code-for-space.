@@ -11,7 +11,7 @@ style, MISRA-oriented analyzability, and related flight-software concerns). It
 supports:
 
 * Machine-learning training on **labeled C** compliance examples
-* Human review and tooling against the **C** rule corpus in ``c-rules/``
+* Human review and tooling against the **C** rule corpus in ``C/``
 * A **peer** Rust standard in ``rust/`` that preserves the same safety *intent*
 * A **peer** Assembly standard in ``asm/`` for boot/ISR/leaf code that must
   still obey Power of 10 bounds, static memory, and reviewable style
@@ -25,7 +25,7 @@ Quick links
 
 **Section indexes**
 
-* `c-rules/README.rst <c-rules/README.rst>`_ — NASA C rules (17 guides)
+* `C/README.rst <C/README.rst>`_ — NASA C rules (17 guides)
 * `rust/README.rst <rust/README.rst>`_ — NASA-aligned Rust standard
 * `asm/README.rst <asm/README.rst>`_ — NASA-aligned Assembly standard
 * `docs/README.rst <docs/README.rst>`_ — Deployment, API, coverage
@@ -35,9 +35,9 @@ Quick links
 
 **Most-used entry documents**
 
-* C: `Power of 10 <c-rules/power_of_10.md>`_ ·
-  `Style guide <c-rules/style_guide.md>`_ ·
-  `Compliance checklist <c-rules/compliance_checklist.md>`_
+* C: `Power of 10 <C/power_of_10.md>`_ ·
+  `Style guide <C/style_guide.md>`_ ·
+  `Compliance checklist <C/compliance_checklist.md>`_
 * Rust: `Architecture <rust/architecture.md>`_ ·
   `Style & formatting <rust/style_formatting.md>`_ ·
   `C→Rust mapping <rust/c_to_rust_mapping.md>`_ ·
@@ -58,7 +58,7 @@ Area                 State
 C rule corpus        **Complete for this pack** — Power of 10, style, MISRA/JPL
                      alignment, memory/arch, errors, RT, commands, resources,
                      concurrency, testing, compilers, aerospace env, industry
-                     standards (`c-rules/README.rst <c-rules/README.rst>`_)
+                     standards (`C/README.rst <C/README.rst>`_)
 C training data      **Available** — 7 compliant + 4 non-compliant labeled JSON
                      examples (`training_data/README.rst <training_data/README.rst>`_)
 Tooling / ML         **Available** — compliance checker, data generator, static
@@ -87,7 +87,7 @@ Repository layout
 
     nasaC/
     ├── README.rst              # Master index (this file)
-    ├── c-rules/                # NASA C standards + README.rst
+    ├── C/                      # NASA C standards + README.rst
     ├── rust/                   # NASA-aligned Rust standard + README.rst
     ├── asm/                    # NASA-aligned Assembly standard + README.rst
     ├── docs/                   # Project documentation + README.rst
@@ -95,15 +95,15 @@ Repository layout
     ├── tools/                  # Utilities + README.rst
     └── ml_models/              # Training / evaluation + README.rst
 
-``c-rules/``, ``rust/``, and ``asm/`` are **siblings**. Neither Rust nor Assembly
-is nested under ``c-rules/``.
+``C/``, ``rust/``, and ``asm/`` are **siblings**. Neither Rust nor Assembly
+is nested under ``C/``.
 
 Getting started
 ---------------
 
-1. **C standards** — `c-rules/README.rst <c-rules/README.rst>`_, then
-   `power_of_10.md <c-rules/power_of_10.md>`_ and
-   `style_guide.md <c-rules/style_guide.md>`_.
+1. **C standards** — `C/README.rst <C/README.rst>`_, then
+   `power_of_10.md <C/power_of_10.md>`_ and
+   `style_guide.md <C/style_guide.md>`_.
 2. **Rust (same safety intent)** — `rust/README.rst <rust/README.rst>`_, then
    `architecture.md <rust/architecture.md>`_ and
    `style_formatting.md <rust/style_formatting.md>`_.
@@ -116,28 +116,28 @@ Getting started
    `ml_models/README.rst <ml_models/README.rst>`_.
 6. **Deploy / API** — `docs/README.rst <docs/README.rst>`_.
 
-Catalog — NASA C rules (``c-rules/``)
+Catalog — NASA C rules (``C/``)
 ----------------------------------
 
-Full index: `c-rules/README.rst <c-rules/README.rst>`_
+Full index: `C/README.rst <C/README.rst>`_
 
-* `power_of_10.md <c-rules/power_of_10.md>`_ — Power of 10
-* `style_guide.md <c-rules/style_guide.md>`_ — Flight Dynamics style
-* `compliance_checklist.md <c-rules/compliance_checklist.md>`_ — C audit checklist
-* `misra_c_guidelines.md <c-rules/misra_c_guidelines.md>`_ — MISRA C alignment
-* `jpl_coding_standards.md <c-rules/jpl_coding_standards.md>`_ — JPL standards
-* `architecture_memory_guidelines.md <c-rules/architecture_memory_guidelines.md>`_
-* `error_handling_guidelines.md <c-rules/error_handling_guidelines.md>`_
-* `real_time_timing_guidelines.md <c-rules/real_time_timing_guidelines.md>`_
-* `testing_verification_guidelines.md <c-rules/testing_verification_guidelines.md>`_
-* `command_control_guidelines.md <c-rules/command_control_guidelines.md>`_
-* `resource_management_guidelines.md <c-rules/resource_management_guidelines.md>`_
-* `enhanced_testing_verification.md <c-rules/enhanced_testing_verification.md>`_
-* `concurrency_thread_safety.md <c-rules/concurrency_thread_safety.md>`_
-* `enhanced_code_readability.md <c-rules/enhanced_code_readability.md>`_
-* `compiler_specific_guidelines.md <c-rules/compiler_specific_guidelines.md>`_
-* `aerospace_environmental_guidelines.md <c-rules/aerospace_environmental_guidelines.md>`_
-* `industry_standards_integration.md <c-rules/industry_standards_integration.md>`_
+* `power_of_10.md <C/power_of_10.md>`_ — Power of 10
+* `style_guide.md <C/style_guide.md>`_ — Flight Dynamics style
+* `compliance_checklist.md <C/compliance_checklist.md>`_ — C audit checklist
+* `misra_c_guidelines.md <C/misra_c_guidelines.md>`_ — MISRA C alignment
+* `jpl_coding_standards.md <C/jpl_coding_standards.md>`_ — JPL standards
+* `architecture_memory_guidelines.md <C/architecture_memory_guidelines.md>`_
+* `error_handling_guidelines.md <C/error_handling_guidelines.md>`_
+* `real_time_timing_guidelines.md <C/real_time_timing_guidelines.md>`_
+* `testing_verification_guidelines.md <C/testing_verification_guidelines.md>`_
+* `command_control_guidelines.md <C/command_control_guidelines.md>`_
+* `resource_management_guidelines.md <C/resource_management_guidelines.md>`_
+* `enhanced_testing_verification.md <C/enhanced_testing_verification.md>`_
+* `concurrency_thread_safety.md <C/concurrency_thread_safety.md>`_
+* `enhanced_code_readability.md <C/enhanced_code_readability.md>`_
+* `compiler_specific_guidelines.md <C/compiler_specific_guidelines.md>`_
+* `aerospace_environmental_guidelines.md <C/aerospace_environmental_guidelines.md>`_
+* `industry_standards_integration.md <C/industry_standards_integration.md>`_
 
 Catalog — NASA-aligned Rust (``rust/``)
 --------------------------------------
@@ -213,7 +213,7 @@ Design principles (short)
 
 * **Safety intent over syntax** — Rust and Assembly duplicate NASA C
   *properties* (bounds, static memory, explicit faults, reviewable style).
-* **Peers, not nesting** — ``c-rules/``, ``rust/``, and ``asm/`` on equal footing.
+* **Peers, not nesting** — ``C/``, ``rust/``, and ``asm/`` on equal footing.
 * **Right layer** — application logic in C/Rust; asm only for boot, vectors,
   barriers, ISR glue, and justified leaves.
 * **Honest gaps** — Rust backlog in `review_gaps.md <rust/review_gaps.md>`_;

@@ -17,7 +17,7 @@ It is a **writing standard**, not only an architecture standard. Two programs ca
 
 **Edition**: 2024. Apply to all flight crates; verify/host crates may relax only under `#[cfg(test)]` or clearly separated verify features.
 
-Related: [`README.rst`](README.rst), [`architecture.md`](architecture.md), [`readability.md`](readability.md), [`c_to_rust_mapping.md`](c_to_rust_mapping.md). C style counterpart: [`../c-rules/style_guide.md`](../c-rules/style_guide.md).
+Related: [`README.rst`](README.rst), [`architecture.md`](architecture.md), [`readability.md`](readability.md), [`c_to_rust_mapping.md`](c_to_rust_mapping.md). C style counterpart: [`../C/style_guide.md`](../C/style_guide.md).
 
 ---
 

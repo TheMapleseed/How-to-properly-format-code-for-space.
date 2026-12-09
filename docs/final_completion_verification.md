@@ -194,7 +194,7 @@ As requested, this guide is now:
 
 ## 🔗 **QUICK REFERENCE**
 
-- **C Rules Directory**: `c-rules/` - All NASA C standards and guidelines
+- **C Rules Directory**: `C/` - All NASA C standards and guidelines
 - **Training Data**: `training_data/` - 11 comprehensive examples
 - **ML Framework**: `ml_models/` - Training and evaluation scripts
 - **Tools**: `tools/` - Compliance checking and validation

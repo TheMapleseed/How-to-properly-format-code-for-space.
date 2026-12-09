@@ -2,7 +2,7 @@
 
 ## Overview
 
-Crosswalk from the NASA C corpus ([`../c-rules/`](../c-rules/README.rst)) to required assembly practice. Preserve **assurance properties**, not C syntax.
+Crosswalk from the NASA C corpus ([`../C/`](../C/README.rst)) to required assembly practice. Preserve **assurance properties**, not C syntax.
 
 Parent: [`README.rst`](README.rst). Details: [`architecture.md`](architecture.md), [`style_formatting.md`](style_formatting.md).
 

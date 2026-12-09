@@ -21,5 +21,5 @@ Related sections
 
 * `Training data <../training_data/README.rst>`_
 * `Tools <../tools/README.rst>`_
-* `NASA C rules <../c-rules/README.rst>`_
+* `NASA C rules <../C/README.rst>`_
 * `Documentation <../docs/README.rst>`_

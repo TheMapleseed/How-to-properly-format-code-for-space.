@@ -441,7 +441,7 @@ def calculate_compliance_score(code_analysis):
 
 ## Rust NASA-Equivalent Checklist
 
-When evaluating **Rust** flight software against NASA C safety intent **and** NASA-aligned formatting/writing, use the peer Rust standard (top-level `rust/`, not nested under `c-rules/`):
+When evaluating **Rust** flight software against NASA C safety intent **and** NASA-aligned formatting/writing, use the peer Rust standard (top-level `rust/`, not nested under `C/`):
 
 - Index: [`../rust/README.rst`](../rust/README.rst)
 - Checklist: [`../rust/compliance_checklist.md`](../rust/compliance_checklist.md)

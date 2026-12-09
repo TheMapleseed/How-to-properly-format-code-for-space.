@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide mirrors [`../c-rules/enhanced_code_readability.md`](../c-rules/enhanced_code_readability.md) for Rust. Safety-critical code must remain readable for independent review years after authoring. Formatting mechanics live in [`style_formatting.md`](style_formatting.md); this document covers **structure, modularity, naming depth, and comment discipline** that keep flight Rust as reviewable as NASA C. Index: [`README.rst`](README.rst).
+This guide mirrors [`../C/enhanced_code_readability.md`](../C/enhanced_code_readability.md) for Rust. Safety-critical code must remain readable for independent review years after authoring. Formatting mechanics live in [`style_formatting.md`](style_formatting.md); this document covers **structure, modularity, naming depth, and comment discipline** that keep flight Rust as reviewable as NASA C. Index: [`README.rst`](README.rst).
 
 ---
 

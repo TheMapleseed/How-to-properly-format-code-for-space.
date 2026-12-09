@@ -2,7 +2,7 @@
 
 ## Overview
 
-Peer to [`../c-rules/compiler_specific_guidelines.md`](../c-rules/compiler_specific_guidelines.md). NASA/JPL expect **warnings-as-errors**, pinned toolchains, and reproducible builds. This document states how to achieve that with **rustc / Cargo / rustfmt / Clippy**, and where Rust differs from GCC/Clang C flags.
+Peer to [`../C/compiler_specific_guidelines.md`](../C/compiler_specific_guidelines.md). NASA/JPL expect **warnings-as-errors**, pinned toolchains, and reproducible builds. This document states how to achieve that with **rustc / Cargo / rustfmt / Clippy**, and where Rust differs from GCC/Clang C flags.
 
 Index: [`README.rst`](README.rst).
 

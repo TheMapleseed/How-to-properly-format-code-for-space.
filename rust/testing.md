@@ -2,7 +2,7 @@
 
 ## Overview
 
-Peer to [`../c-rules/testing_verification_guidelines.md`](../c-rules/testing_verification_guidelines.md) and [`../c-rules/enhanced_testing_verification.md`](../c-rules/enhanced_testing_verification.md). Architecture sketches a matrix; this document expands **how** to test NASA-aligned Rust without weakening flight builds.
+Peer to [`../C/testing_verification_guidelines.md`](../C/testing_verification_guidelines.md) and [`../C/enhanced_testing_verification.md`](../C/enhanced_testing_verification.md). Architecture sketches a matrix; this document expands **how** to test NASA-aligned Rust without weakening flight builds.
 
 Index: [`README.rst`](README.rst).
 

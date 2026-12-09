@@ -23,7 +23,7 @@ Coverage and completion records
 Related sections
 ----------------
 
-* `NASA C rules <../c-rules/README.rst>`_
+* `NASA C rules <../C/README.rst>`_
 * `NASA-aligned Rust standard <../rust/README.rst>`_
 * `NASA-aligned Assembly standard <../asm/README.rst>`_
 * `Training data <../training_data/README.rst>`_

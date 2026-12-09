@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document is part of the peer **NASA-aligned Assembly standard** in [`asm/`](README.rst). It describes how assembly fits the same safety intent as the NASA C corpus in [`../c-rules/`](../c-rules/README.rst): analyzable control flow, bounded loops and stack, static memory, explicit fault behavior, and reviewable interfaces to C.
+This document is part of the peer **NASA-aligned Assembly standard** in [`asm/`](README.rst). It describes how assembly fits the same safety intent as the NASA C corpus in [`../C/`](../C/README.rst): analyzable control flow, bounded loops and stack, static memory, explicit fault behavior, and reviewable interfaces to C.
 
 **Principle**: Assembly is a **quarantined leaf layer**, not an application language. Prefer C (or NASA-aligned Rust) for logic; use asm only where the safety case requires it.
 
@@ -200,7 +200,7 @@ If GCC/Clang extended asm is used:
 
 | Language | Typical owner |
 |---|---|
-| C `c-rules/` | Application, most drivers |
+| C `C/` | Application, most drivers |
 | Rust `rust/` | Optional peer application/HAL with `unsafe` quarantine |
 | Asm `asm/` | Boot, vectors, barriers, ISR glue, rare leaves |
 

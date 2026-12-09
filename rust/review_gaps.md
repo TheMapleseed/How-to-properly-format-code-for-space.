@@ -2,7 +2,7 @@
 
 ## Overview
 
-This register records **review findings** against the NASA C corpus in `c-rules/` and against technical accuracy of the Rust guidance. It is part of keeping the standard honest: incomplete topics are listed rather than silently implied as “100% covered.”
+This register records **review findings** against the NASA C corpus in `C/` and against technical accuracy of the Rust guidance. It is part of keeping the standard honest: incomplete topics are listed rather than silently implied as “100% covered.”
 
 Index: [`README.rst`](README.rst).
 
@@ -22,7 +22,7 @@ Index: [`README.rst`](README.rst).
 
 ---
 
-## 2. Coverage vs C corpus (`c-rules/`)
+## 2. Coverage vs C corpus (`C/`)
 
 | C document | Rust coverage | Status |
 |---|---|---|

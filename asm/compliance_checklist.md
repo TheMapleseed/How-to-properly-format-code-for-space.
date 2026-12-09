@@ -2,7 +2,7 @@
 
 ## Overview
 
-Audit assembly against the peer standard in [`asm/`](README.rst). Parallels [`../c-rules/compliance_checklist.md`](../c-rules/compliance_checklist.md) and [`../rust/compliance_checklist.md`](../rust/compliance_checklist.md).
+Audit assembly against the peer standard in [`asm/`](README.rst). Parallels [`../C/compliance_checklist.md`](../C/compliance_checklist.md) and [`../rust/compliance_checklist.md`](../rust/compliance_checklist.md).
 
 Mark items only with evidence (listings, review records, map files).
 

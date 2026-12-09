@@ -1,7 +1,7 @@
-NASA C Rules and Standards (``c-rules/``)
-========================================
+NASA C Rules and Standards (``C/``)
+==================================
 
-This directory (``c-rules/``) is the **NASA C** compliance corpus for this
+This directory (``C/``) is the **NASA C** compliance corpus for this
 repository.
 Peer standards (same safety intent, separate trees):
 

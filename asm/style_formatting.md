@@ -2,7 +2,7 @@
 
 ## Overview
 
-How assembly must be **formatted and written** so it is as reviewable as NASA C ([`../c-rules/style_guide.md`](../c-rules/style_guide.md), [`../c-rules/enhanced_code_readability.md`](../c-rules/enhanced_code_readability.md)). Syntax differs by ISA and assembler (GNU `as`, ARMASM, etc.); **meaning and layout rules** do not.
+How assembly must be **formatted and written** so it is as reviewable as NASA C ([`../C/style_guide.md`](../C/style_guide.md), [`../C/enhanced_code_readability.md`](../C/enhanced_code_readability.md)). Syntax differs by ISA and assembler (GNU `as`, ARMASM, etc.); **meaning and layout rules** do not.
 
 Index: [`README.rst`](README.rst). Architecture: [`architecture.md`](architecture.md).
 
