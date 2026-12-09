@@ -1,0 +1,85 @@
+NASA-Aligned Rust Standard
+==========================
+
+This directory is the **Rust** standard for this repository. It is a **peer** of
+`rules/ <../rules/power_of_10.md>`_ (the NASA **C** corpus), not a subdirectory
+of it—same assurance mission, separate tree, flat top-level layout.
+
+It defines how Rust must be **architected, formatted, named, documented, and
+written** so flight software matches the safety intent and reviewability NASA
+requires of C (Power of 10, Flight Dynamics style, JPL practices, and related
+guides under ``rules/``).
+
+Parent index: `repository README <../README.rst>`_
+
+Why a separate peer tree
+------------------------
+
+Rust is not automatically NASA-safe. The borrow checker removes many memory and
+data-race defects; it does **not** replace:
+
+* Bounded control flow and WCET discipline
+* Static resource and allocation policy
+* Explicit fault handling (no panics on flight paths)
+* Descriptive, reviewable formatting and naming
+* Modular structure suitable for independent review
+
+**Edition:** Rust **2024** for all crates under this standard.
+
+Document map
+------------
+
+* `architecture.md <architecture.md>`_ —
+  Crate layout, Power of 10 mapping, memory, concurrency, real-time, FFI, FDIR.
+  C counterparts: `power_of_10.md <../rules/power_of_10.md>`_,
+  `architecture_memory_guidelines.md <../rules/architecture_memory_guidelines.md>`_,
+  and related concurrency / timing / resource / command guides under ``rules/``.
+
+* `style_formatting.md <style_formatting.md>`_ —
+  How Rust must be **formatted and written** (naming, rustfmt, docs, control
+  style, types). C counterparts:
+  `style_guide.md <../rules/style_guide.md>`_,
+  MISRA / JPL intent under ``rules/``.
+
+* `readability.md <readability.md>`_ —
+  Modular design, comments, maintainability.
+  C counterpart:
+  `enhanced_code_readability.md <../rules/enhanced_code_readability.md>`_.
+
+* `c_to_rust_mapping.md <c_to_rust_mapping.md>`_ —
+  Side-by-side NASA C rule/style → required Rust form.
+
+* `compliance_checklist.md <compliance_checklist.md>`_ —
+  Audit checklist for NASA-aligned Rust.
+  C counterpart:
+  `compliance_checklist.md <../rules/compliance_checklist.md>`_.
+
+How to use
+----------
+
+1. **Architecture first** — crate boundaries and ``no_std`` / no-alloc /
+   ``unsafe`` policy per `architecture.md <architecture.md>`_.
+2. **Write to the style standard** — every flight module follows
+   `style_formatting.md <style_formatting.md>`_ and
+   `readability.md <readability.md>`_.
+3. **Map from C when porting or comparing** —
+   `c_to_rust_mapping.md <c_to_rust_mapping.md>`_.
+4. **Gate releases** with
+   `compliance_checklist.md <compliance_checklist.md>`_ and CI
+   (rustfmt, Clippy, cargo deny).
+
+Non-goals
+---------
+
+* Claiming MISRA-C or DO-178C compliance solely by using Rust
+* Allowing idiomatic happy-path Rust (``unwrap``, heap, unbounded iterators) in
+  flight code
+* Replacing environmental hardening (radiation, watchdog, FDIR) with language
+  features
+
+Relationship to ``rules/``
+--------------------------
+
+``rules/`` remains the NASA **C** compliance corpus and primary ML training
+source for C. ``rust/`` is the **Rust** corpus at the same repository level:
+same safety mission, no nesting under C rules.

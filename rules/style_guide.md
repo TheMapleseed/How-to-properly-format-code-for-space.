@@ -3,6 +3,8 @@
 ## Overview
 This style guide provides additional coding standards beyond the Power of 10 rules, focusing on readability, maintainability, and safety for NASA flight software.
 
+For the **Rust** writing and formatting standard that mirrors this guide’s intent (descriptive names, function length, headers/docs, bounds, error returns, mechanical formatting), see [`../rust/style_formatting.md`](../rust/style_formatting.md) and the section index [`../rust/README.rst`](../rust/README.rst).
+
 ## Naming Conventions
 
 ### Variables and Functions

@@ -2,10 +2,14 @@
 
 ## Overview
 
-This document is the Rust counterpart to the NASA C compliance rule set in this repository. It describes how **Rust flight software must be architected** to preserve the same safety intent as:
+This document is part of the standalone **NASA-aligned Rust standard** in [`rust/`](README.rst) (peer to [`rules/`](../rules/power_of_10.md), not nested under it). It describes how **Rust flight software must be architected** to preserve the same safety intent as the NASA C corpus.
+
+For **how Rust must be formatted and written** (naming, rustfmt, rustdoc, control style), see [`style_formatting.md`](style_formatting.md), [`readability.md`](readability.md), and the C→Rust crosswalk [`c_to_rust_mapping.md`](c_to_rust_mapping.md). Audit with [`compliance_checklist.md`](compliance_checklist.md). Index: [`README.rst`](README.rst).
+
+It covers architecture equivalent to:
 
 - The Power of 10 (Holzmann / JPL)
-- NASA Flight Dynamics Division style and safety practices
+- NASA Flight Dynamics Division style and safety practices (structure; writing detail is in the style docs)
 - JPL coding standards
 - MISRA-oriented analyzability goals (translated, not literal)
 - Error handling, real-time timing, concurrency, resource margins, command control, testing/verification, architecture/memory, and aerospace environmental guidelines already documented for C
@@ -18,12 +22,13 @@ Rust’s type system and borrow checker eliminate many defect classes that C mus
 4. A minimized, inventoried `unsafe` surface
 5. Static resources with measurable margins
 6. Tooling gates that make non-compliance fail CI
+7. NASA-grade formatting, naming, and documentation (see style/readability docs)
 
 **Compliance definition**: equivalent or stronger guarantees than NASA C—not a literal transliteration of C idioms. Prefer making violations unrepresentable; where the language allows unsafe patterns, architecture and lints must forbid them.
 
 **Edition**: All crates use Rust **edition 2024**.
 
-**Related documents**: [`power_of_10.md`](power_of_10.md), [`architecture_memory_guidelines.md`](architecture_memory_guidelines.md), [`error_handling_guidelines.md`](error_handling_guidelines.md), [`concurrency_thread_safety.md`](concurrency_thread_safety.md), [`real_time_timing_guidelines.md`](real_time_timing_guidelines.md), [`resource_management_guidelines.md`](resource_management_guidelines.md), [`command_control_guidelines.md`](command_control_guidelines.md), [`testing_verification_guidelines.md`](testing_verification_guidelines.md), [`aerospace_environmental_guidelines.md`](aerospace_environmental_guidelines.md), [`jpl_coding_standards.md`](jpl_coding_standards.md), [`misra_c_guidelines.md`](misra_c_guidelines.md).
+**Related C documents**: [`../rules/power_of_10.md`](../rules/power_of_10.md), [`../rules/architecture_memory_guidelines.md`](../rules/architecture_memory_guidelines.md), [`../rules/error_handling_guidelines.md`](../rules/error_handling_guidelines.md), [`../rules/concurrency_thread_safety.md`](../rules/concurrency_thread_safety.md), [`../rules/real_time_timing_guidelines.md`](../rules/real_time_timing_guidelines.md), [`../rules/resource_management_guidelines.md`](../rules/resource_management_guidelines.md), [`../rules/command_control_guidelines.md`](../rules/command_control_guidelines.md), [`../rules/testing_verification_guidelines.md`](../rules/testing_verification_guidelines.md), [`../rules/aerospace_environmental_guidelines.md`](../rules/aerospace_environmental_guidelines.md), [`../rules/jpl_coding_standards.md`](../rules/jpl_coding_standards.md), [`../rules/misra_c_guidelines.md`](../rules/misra_c_guidelines.md), [`../rules/style_guide.md`](../rules/style_guide.md), [`../rules/enhanced_code_readability.md`](../rules/enhanced_code_readability.md).
 
 ---
 
@@ -526,7 +531,6 @@ Aligned with [`error_handling_guidelines.md`](error_handling_guidelines.md).
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u16)]
 pub enum NasaError {
-    SuccessPlaceholder = 0, // never returned; Result carries Ok
     InvalidParameter = 1,
     Bounds = 2,
     Timeout = 3,
@@ -540,7 +544,17 @@ pub enum NasaError {
 }
 
 pub type NasaResult<T> = Result<T, NasaError>;
+
+/// Wire/telemetry encoding for results (C ABI / ground tools).
+/// Prefer `NasaResult` in Rust APIs; use this only at FFI/telemetry edges.
+#[repr(u16)]
+pub enum NasaStatusCode {
+    Success = 0,
+    // ... mirror NasaError discriminants for non-success ...
+}
 ```
+
+Do **not** put a `Success` variant on the error enum and return it as `Err`—that fights `Result` and mirrors a common C anti-pattern of overloaded status words without a clear Ok path.
 
 ### 5.2 Panic policy
 
@@ -716,26 +730,30 @@ Forbidden for ordinary application state. Every `assume_init` requires a SAFETY 
 
 ### 6.4 Endianness and `repr(C)` wire formats
 
+Prefer **byte buffers + explicit encode/decode** over `#[repr(C, packed)]` for wire formats. Packed structs have unaligned field-access hazards and are easy to get wrong under Miri/review.
+
 ```rust
-#[repr(C, packed)]
 pub struct TelemetryHeader {
     pub sync: [u8; 2],
-    pub apid: u16,      // store as little-endian bytes via helpers
+    pub apid: u16,
     pub length: u16,
 }
 
-pub fn u16_to_be_bytes(v: u16) -> [u8; 2] {
-    v.to_be_bytes()
-}
+pub const TELEMETRY_HEADER_BYTES: usize = 6;
 
-pub fn u16_from_be_bytes(b: [u8; 2]) -> u16 {
-    u16::from_be_bytes(b)
+pub fn encode_telemetry_header(header: &TelemetryHeader, out: &mut [u8; TELEMETRY_HEADER_BYTES]) {
+    out[0] = header.sync[0];
+    out[1] = header.sync[1];
+    let apid = header.apid.to_be_bytes();
+    out[2] = apid[0];
+    out[3] = apid[1];
+    let length = header.length.to_be_bytes();
+    out[4] = length[0];
+    out[5] = length[1];
 }
-
-const _: () = assert!(core::mem::size_of::<TelemetryHeader>() == 6);
 ```
 
-Use explicit `_be` / `_le` helpers; never transmute native integers onto the wire.
+If FFI with C demands `#[repr(C)]`, use naturally aligned layouts, explicit padding fields, and `const` size/offset assertions. Avoid `packed` unless the ABI partner requires it and unaligned access is proven safe on the target. Use explicit `_be` / `_le` helpers; never transmute native integers onto the wire.
 
 ---
 
@@ -802,16 +820,18 @@ Aligned with [`concurrency_thread_safety.md`](concurrency_thread_safety.md).
 
 Avoid shared mutable object graphs. Prefer message passing of `Copy` command/event structs.
 
-### 8.2 Bounded SPSC ring
+### 8.2 Bounded queue (single-threaded / cyclic executive)
+
+The following form is correct for a **single executive context** (one task mutably owns the queue). It is **not** ISR-safe: simultaneous `try_push`/`try_pop` from interrupt and task via `&mut` is impossible, and sharing via `static mut` without atomics/critical sections is undefined.
 
 ```rust
-pub struct SpscRing<T, const N: usize> {
+pub struct BoundedQueue<T, const N: usize> {
     buf: [Option<T>; N],
     head: usize, // consumer
     tail: usize, // producer
 }
 
-impl<T: Copy, const N: usize> SpscRing<T, N> {
+impl<T: Copy, const N: usize> BoundedQueue<T, N> {
     pub const fn new() -> Self {
         Self {
             buf: [None; N],
@@ -841,16 +861,34 @@ impl<T: Copy, const N: usize> SpscRing<T, N> {
 }
 ```
 
-For true ISR concurrency, replace indices with `AtomicUsize` and document memory ordering (`Release`/`Acquire`) in SAFETY comments inside `nasa_runtime` only.
+### 8.3 ISR → task SPSC (accuracy requirements)
 
-### 8.3 Lock discipline (if mutexes required)
+A true single-producer/single-consumer ring used from an ISR requires:
+
+1. **Exactly one producer and one consumer** (document who)
+2. **Atomic** head/tail (`AtomicUsize`) or a critical-section mutex with WCET-bounded disable time
+3. **No** `&mut` shared across ISR and thread without interior mutability
+4. Capacity `N` ≥ 2; one slot reserved empty to distinguish full vs empty, **or** an explicit count atomics scheme—document the chosen invariant
+5. Memory ordering: typically `Release` on publish, `Acquire` on consume; justify in SAFETY comments
+6. Implementation lives in `nasa_runtime` only; inventory every `unsafe` block
+
+Do not label a single-threaded `BoundedQueue` as “lock-free SPSC” in design docs—that overclaims concurrency safety NASA reviews will reject.
+
+### 8.4 Critical sections
+
+- Prefer shortest possible interrupt-mask windows for shared flags/counters
+- Never call into complex application logic under a critical section
+- Document max mask time; include in WCET of interrupted tasks
+- On multi-core (rare for many flight computers): use the platform’s approved inter-core protocol; Rust `Send` alone is insufficient
+
+### 8.5 Lock discipline (if mutexes required)
 
 - Fixed global lock order table; no lock acquisition outside that order.
 - Bounded try-lock with timeout → `NasaError::Timeout` → FDIR reaction.
 - No lock held across blocking I/O or long WCET sections.
 - Priority inheritance only if RTOS provides it and analysis credits it.
 
-### 8.4 What Rust does *not* buy you
+### 8.6 What Rust does *not* buy you
 
 `Send`/`Sync` prevent data races, not deadlocks, priority inversion, logical race on telemetry sequencing, or unbounded queue growth. Those remain NASA process items.
 

@@ -441,4 +441,11 @@ def calculate_compliance_score(code_analysis):
 
 ## Rust NASA-Equivalent Checklist
 
-When evaluating Rust flight software against NASA C safety intent, use the full checklist in [`rust_nasa_architecture.md`](rust_nasa_architecture.md) (edition 2024, `no_std`/no-alloc, bounded loops, denied panics/`unwrap`, inventoried `unsafe`, static pools, ≤2 API parameters).
+When evaluating Rust flight software against NASA C safety intent **and** NASA-aligned formatting/writing, use the peer Rust standard (top-level `rust/`, not nested under `rules/`):
+
+- Index: [`../rust/README.rst`](../rust/README.rst)
+- Checklist: [`../rust/compliance_checklist.md`](../rust/compliance_checklist.md)
+- Style/writing: [`../rust/style_formatting.md`](../rust/style_formatting.md)
+- C→Rust map: [`../rust/c_to_rust_mapping.md`](../rust/c_to_rust_mapping.md)
+
+(edition 2024, `no_std`/no-alloc, bounded loops, denied panics/`unwrap`, inventoried `unsafe`, static pools, ≤2 API parameters, rustfmt + NASA-descriptive naming/docs).

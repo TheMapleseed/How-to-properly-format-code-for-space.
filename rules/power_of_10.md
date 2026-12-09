@@ -221,7 +221,7 @@ c = 0;
 
 ## Rust Mapping
 
-For systems implemented in Rust that must preserve the same safety intent as these rules (bounded control flow and memory, explicit faults, analyzable structure), see [`rust_nasa_architecture.md`](rust_nasa_architecture.md). Rust’s borrow checker does not replace Power of 10 discipline; flight crates still require `no_std`/no-alloc design, bounded loops, `panic = "abort"`, and quarantined `unsafe`.
+For systems implemented in Rust that must preserve the same safety intent as these rules (bounded control flow and memory, explicit faults, analyzable structure, and NASA-grade formatting/writing), see the peer Rust standard in [`../rust/README.rst`](../rust/README.rst)—especially [`../rust/architecture.md`](../rust/architecture.md) and [`../rust/style_formatting.md`](../rust/style_formatting.md). Rust’s borrow checker does not replace Power of 10 discipline; flight crates still require `no_std`/no-alloc design, bounded loops, `panic = "abort"`, quarantined `unsafe`, and NASA-descriptive naming/docs.
 
 ## ML Training Considerations
 
