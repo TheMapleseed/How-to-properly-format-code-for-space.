@@ -1,4 +1,4 @@
-NASA C Code Compliance — Repository Guide
+NASA Code Compliance — Repository Guide
 =========================================
 
 **Status:** Active dual corpus — mature NASA **C** rule set + peer
